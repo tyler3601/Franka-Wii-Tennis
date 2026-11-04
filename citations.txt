@@ -1,0 +1,6 @@
+[1] Claude Opus 5.5 Medium, Anthropic, Used on 11/04/2026.
+- Asked to explain how to organize the MotionPlanningInterface, node, and class structure with integration.
+- Asked whether to have MotionPlanningInterface be a node and pass references to classes and how to integrate
+with UserNode
+- Claude told me to have MotionPlanningInterface be a class that imports the other classes and pass in a UserNode
+- I Asked to Claude explain design choices and reasonings for this structure
