@@ -1,0 +1,1 @@
+planning_scene object: https://moveit.picknik.ai/main/doc/concepts/planning_scene_monitor.html
