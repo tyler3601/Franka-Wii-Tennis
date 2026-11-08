@@ -4,15 +4,18 @@ from rclpy.action import ActionClient
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from moveit_msgs.action import MoveGroup
 from moveit_msgs.srv import GetPlanningScene
-from moveit_msgs.msg import MotionPlanRequest, Constraints, JointConstraint
+from moveit_msgs.msg import MotionPlanRequest, Constraints, JointConstraint, WorkspaceParameters
+from geometry_msgs.msg import Vector3
 from sensor_msgs.msg import JointState
+from std_msgs.msg import Header
 from .robot_state import RobotState
 
 
 class MotionPlanning:
-    def __init__(self, node: Node, robotstate: RobotState):
+    def __init__(self, node: Node):
         self.node = node
         self.joint_names = ["fer_joint1", "fer_joint2", "fer_joint3", "fer_joint4", "fer_joint5", "fer_joint6", "fer_joint7"]
+        self.trajectory_to_execute = None
 
         # Action client for move_action
         self.move_group_client = ActionClient(self.node, MoveGroup, 'move_action')
@@ -37,6 +40,12 @@ class MotionPlanning:
         # Call the move_group action
         goal_msg = MoveGroup.Goal()
         motion_plan_request = MotionPlanRequest()
+
+        # Workspace parameters
+        workspace_parameters = WorkspaceParameters()
+        workspace_parameters.header = Header(stamp=self.node.get_clock().now().to_msg(), frame_id="base")
+        workspace_parameters.min_corner = Vector3(x=-1.0, y=-1.0, z=-1.0)
+        workspace_parameters.max_corner = Vector3(x=1.0, y=1.0, z=1.0)
         motion_plan_request.group_name = "fer_arm"
         motion_plan_request.num_planning_attempts = 10
         motion_plan_request.allowed_planning_time = 5.0
@@ -56,6 +65,8 @@ class MotionPlanning:
 
         goal_msg.request = motion_plan_request
         goal_msg.planning_options.plan_only = False
+        goal_msg.planning_options.look_around = False
+        goal_msg.planning_options.replan = False
 
         self.move_group_client.wait_for_server(timeout_sec=5.0) # TODO: Make this into an if statement
 
@@ -74,6 +85,7 @@ class MotionPlanning:
 
     def get_result_callback(self, future):
         result = future.result().result
+        self.trajectory_to_execute = result
         self.node.get_logger().info(str(result))
 
     def feedback_callback(self, feedback_msg):
