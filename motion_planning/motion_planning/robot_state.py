@@ -11,14 +11,15 @@ class RobotState:
         self.callback_group = MutuallyExclusiveCallbackGroup()
 
         # SUBSCRIBERS
-        self.joint_state_subscriber = node.create_subscriber(JointState,
+        self.joint_state_subscriber = self.node.create_subscription(JointState,
                                                              '/joint_states',
-                                                             self.joint_state_callback)
+                                                             self.joint_state_callback,
+                                                             10)
         # CLIENTS
-        self.ik_client = node.create_client(GetPositionIK,
+        self.ik_client = self.node.create_client(GetPositionIK,
                                             '/compute_ik',
                                             callback_group=self.callback_group)
-        self.fk_client = node.create_client(GetPositionFK,
+        self.fk_client = self.node.create_client(GetPositionFK,
                                             '/compute_fk',
                                             callback_group=self.callback_group)
     
@@ -42,6 +43,7 @@ class RobotState:
             return pose
         else:
             print("Error: Failed to calculate FK")
+            return response
 
     async def IK_calculation(self, pose=None):
         if pose is None:
@@ -58,11 +60,5 @@ class RobotState:
         if response.error_code.val == 1: # Success
             return response.solution.joint_state
         else:
-            print(import rclpy
-from rclpy.node import Node
-
-
-class RobotState:
-    def __init__(self, node: Node):
-        self.node = node
-"Error: Failed to calculate IK")
+            print("IK Calculation Error")
+            return response
