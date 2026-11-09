@@ -4,7 +4,7 @@ from moveit_msgs.srv import ApplyPlanningScene
 from moveit_msgs.msg import CollisionObject
 from moveit_msgs.msg import PlanningScene as PlanningSceneMsg
 from shape_msgs.msg import SolidPrimitive
-from geometry_msgs import Pose
+from geometry_msgs.msg import Pose
 
 
 class PlanningScene:

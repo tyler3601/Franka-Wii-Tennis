@@ -1,7 +1,8 @@
 import rclpy
-from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
+import time
 from moveit_msgs.srv import GetPositionFK, GetPositionIK
 
 class RobotState:
@@ -14,7 +15,7 @@ class RobotState:
         self.joint_state_subscriber = self.node.create_subscription(JointState,
                                                              '/joint_states',
                                                              self.joint_state_callback,
-                                                             10)
+                                                             10, callback_group=self.callback_group)
         # CLIENTS
         self.ik_client = self.node.create_client(GetPositionIK,
                                             '/compute_ik',
@@ -23,7 +24,7 @@ class RobotState:
                                             '/compute_fk',
                                             callback_group=self.callback_group)
     
-    def joint_state_callback(self, msg):
+    async def joint_state_callback(self, msg):
         self.current_joint_states = msg
 
     async def get_ee_pose(self):
@@ -45,6 +46,7 @@ class RobotState:
             print("Error: Failed to calculate FK")
 
     async def IK_calculation(self, pose=None):
+        # time.sleep(0.5)
         if pose is None:
             pose = await self.get_ee_pose()
 
