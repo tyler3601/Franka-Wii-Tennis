@@ -90,7 +90,7 @@ class MotionPlanning:
         # Should we use request.max_cartesian_speed?
         response = await self.cartesian_client.call_async(request)
 
-        self.trajectories.append(response.solution)
+        # self.trajectories.append(response.solution)
 
         if execute:
             # Call the action
