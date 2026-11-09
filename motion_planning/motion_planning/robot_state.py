@@ -14,7 +14,7 @@ class RobotState:
         self.joint_state_subscriber = self.node.create_subscription(JointState,
                                                              '/joint_states',
                                                              self.joint_state_callback,
-                                                             10)
+                                                             10, callback_group=self.callback_group)
         # CLIENTS
         self.ik_client = self.node.create_client(GetPositionIK,
                                             '/compute_ik',
@@ -23,7 +23,7 @@ class RobotState:
                                             '/compute_fk',
                                             callback_group=self.callback_group)
     
-    def joint_state_callback(self, msg):
+    async def joint_state_callback(self, msg):
         self.current_joint_states = msg
 
     async def get_ee_pose(self):
@@ -43,8 +43,10 @@ class RobotState:
             return pose
         else:
             print("Error: Failed to calculate FK")
+            return response
 
     async def IK_calculation(self, pose=None):
+        # time.sleep(0.5)
         if pose is None:
             pose = await self.get_ee_pose()
 
@@ -60,3 +62,4 @@ class RobotState:
             return response.solution.joint_state
         else:
             print("IK Calculation Error")
+            return response
