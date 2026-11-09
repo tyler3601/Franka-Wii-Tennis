@@ -57,7 +57,7 @@ class RobotState:
         request.ik_request.group_name = 'fer_arm'
         request.ik_request.ik_link_name = 'fer_hand'
         request.ik_request.robot_state.joint_state = self.current_joint_states
-        request.ik_request.pose_stamped = pose
+        request.ik_request.pose_stamped.pose = pose
 
         response = await self.ik_client.call_async(request)
 
