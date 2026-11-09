@@ -14,23 +14,22 @@ class PickNode(Node):
         self.mpi = MotionPlanningInterface(self)
         self._srv = self.create_service(Empty, 'pick', self.pick_callback)
         
-        self.declare_parameter('box_names')
+        self.declare_parameter('box_names',['table','target', 'obstacle'])
         self.box_names = self.get_parameter('box_names').value
 
-        self.declare_parameter('table.position')
+        self.declare_parameter('table.position', [-1.0, -1.0, 0.0])
         self.table_position = self.get_parameter('table.position').value
-        self.declare_parameter('table.size')
+        self.declare_parameter('table.size', [1.0, 1.0, 1.0])
         self.table_size = self.get_parameter('table.size').value
-        self.declare_parameter('target.position')
+        self.declare_parameter('target.position', [0.0, 1.0, 0.0])
         self.target_position = self.get_parameter('target.position').value
-        self.declare_parameter('target.size')
+        self.declare_parameter('target.size',[0.05, 0.05, 0.05])
         self.target_size = self.get_parameter('target.size').value
-        self.declare_parameter('obstacle.position')
+        self.declare_parameter('obstacle.position',[-1.0, 0.0, 0.0])
         self.obstacle_position = self.get_parameter('obstacle.position').value
-        self.declare_parameter('obstacle.size')
+        self.declare_parameter('obstacle.size', [0.05, 0.05, 0.05])
         self.obstacle_size = self.get_parameter('obstacle.size').value
 
-        self.mpi.
     async def pick_callback(self, request, response):
         # Moves the arm directly above the object
         
@@ -48,7 +47,7 @@ class PickNode(Node):
 
         # Releases object and detaches rectangle
 
-
+        futures = self.mpi.planning_scene.load_from_parameters()
         # TESTING: run example motion plan
         goal_joint_state = JointState()
         goal_joint_state.name = ["fer_joint1", "fer_joint2", "fer_joint3", "fer_joint4", "fer_joint5", "fer_joint6", "fer_joint7"]
