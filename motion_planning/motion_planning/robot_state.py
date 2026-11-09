@@ -1,11 +1,8 @@
 import rclpy
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
-from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
-from moveit_msgs.srv import GetPositionFK, GetPositionIK
-from sensor_msgs.msg import JointState
-from moveit_msgs.srv import GetPositionFK, GetPositionIK
+from moveit_msgs.srv import GetPositionFK, GetPositionIK, GetPlanningScene
 
 class RobotState:
     def __init__(self, node: Node):
@@ -25,7 +22,13 @@ class RobotState:
         self.fk_client = self.node.create_client(GetPositionFK,
                                             '/compute_fk',
                                             callback_group=self.callback_group)
-    
+        self.gps_client = self.node.create_client(GetPlanningScene, '/get_planning_scene', callback_group=self.callback_group)
+
+    async def get_robot_state(self):
+        request = GetPlanningScene.Request()
+        response = await self.gps_client.call_async(request)
+        return response.scene.robot_state
+
     async def joint_state_callback(self, msg):
         self.current_joint_states = msg
 
