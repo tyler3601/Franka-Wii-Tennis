@@ -17,7 +17,7 @@ class RobotState:
         self.joint_state_subscriber = self.node.create_subscription(JointState,
                                                              '/joint_states',
                                                              self.joint_state_callback,
-                                                             10)
+                                                             10, callback_group=self.callback_group)
         # CLIENTS
         self.ik_client = self.node.create_client(GetPositionIK,
                                             '/compute_ik',
