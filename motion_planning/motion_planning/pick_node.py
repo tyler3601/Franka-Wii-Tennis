@@ -12,8 +12,42 @@ class PickNode(Node):
         self.get_logger().info("Pick Node")
         self.mpi = MotionPlanningInterface(self)
         self._srv = self.create_service(Empty, 'pick', self.pick_callback)
+        
+        self.declare_parameter('box_names')
+        self.box_names = self.get_parameter('box_names').value
 
+        self.declare_parameter('table.position')
+        self.table_position = self.get_parameter('table.position').value
+        self.declare_parameter('table.size')
+        self.table_size = self.get_parameter('table.size').value
+        self.declare_parameter('target.position')
+        self.target_position = self.get_parameter('target.position').value
+        self.declare_parameter('target.size')
+        self.target_size = self.get_parameter('target.size').value
+        self.declare_parameter('obstacle.position')
+        self.obstacle_position = self.get_parameter('obstacle.position').value
+        self.declare_parameter('obstacle.size')
+        self.obstacle_size = self.get_parameter('obstacle.size').value
+
+        self.mpi.
     async def pick_callback(self, request, response):
+        # Moves the arm directly above the object
+        
+        # Opens the Gripper
+
+        # Moves directly downwards until the object is between the grippers
+
+        # Close the grippers
+
+        # Lift the object slightly off the table
+
+        # Attach a rectangle the size of the object to the end effector
+
+        # Moves object to the other side of the obstacle
+
+        # Releases object and detaches rectangle
+
+
         # TESTING: run example motion plan
         pose = await self.mpi.robot_state.get_ee_pose()
         self.get_logger().info(str(pose))
