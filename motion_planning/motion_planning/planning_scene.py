@@ -32,7 +32,7 @@ class PlanningScene:
         pose.position.z = position[2]
 
         # Identity quaternion (No Rotation)
-        pose.orientation.w = 1
+        pose.orientation.w = 1.0
 
         my_collision_object.primitives = [box]
         my_collision_object.primitive_poses = [pose]
@@ -118,8 +118,8 @@ class PlanningScene:
         box_names = self.node.get_parameter("box_names").value
         futures = []
         for name in box_names:
-            position = self.node.get_parameters(f"{name}.position").value
-            size = self.node.get_parameters(f"{size}.size").value
+            position = self.node.get_parameter(f"{name}.position").value
+            size = self.node.get_parameter(f"{name}.size").value
             future = self.add_box(name, position, size)
             futures.append(future)
         return futures
