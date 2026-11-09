@@ -76,6 +76,19 @@ class PlanningScene:
             return future 
 
 
+    def load_from_parameters(self):
+        box_names = self.node.get_parameter("box_names").value
+        futures = []
+        for name in box_names:
+            position = self.node.get_parameters(f"{name}.position").value
+            size = self.node.get_parameters(f"{size}.position").value
+
+            future = self.add_box(name, position, size)
+            futures.append(future)
+        return futures
+
+
+
 
 
 
