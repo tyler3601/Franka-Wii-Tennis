@@ -14,7 +14,6 @@ from .robot_state import RobotState
 class MotionPlanning:
     def __init__(self, node: Node):
         self.node = node
-        self.joint_names = ["fer_joint1", "fer_joint2", "fer_joint3", "fer_joint4", "fer_joint5", "fer_joint6", "fer_joint7"]
         self.trajectory_to_execute = None
 
         self.callback_group = MutuallyExclusiveCallbackGroup()
@@ -37,8 +36,8 @@ class MotionPlanning:
 
         # Setup where we want to go by creating JointConstraint objects
         joint_constraints = []
-        for i in range(len(self.joint_names)):
-            joint_constraints.append(JointConstraint(joint_name=self.joint_names[i], position=goal_joint_config[i], tolerance_above=0.001, tolerance_below=0.001))
+        for i in range(len(goal_joint_config.name)):
+            joint_constraints.append(JointConstraint(joint_name=goal_joint_config.name[i], position=goal_joint_config.position[i], tolerance_above=0.001, tolerance_below=0.001))
         
         motion_plan_request.goal_constraints = [Constraints(joint_constraints=joint_constraints)]
 
