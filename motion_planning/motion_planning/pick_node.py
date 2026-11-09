@@ -5,6 +5,7 @@ from rclpy.executors import ExternalShutdownException
 from std_srvs.srv import Empty
 from .motion_planning_interface import MotionPlanningInterface
 from sensor_msgs.msg import JointState
+from geometry_msgs.msg import Pose, Point, Quaternion
 
 
 class PickNode(Node):
@@ -53,7 +54,7 @@ class PickNode(Node):
         goal_joint_state.name = ["fer_joint1", "fer_joint2", "fer_joint3", "fer_joint4", "fer_joint5", "fer_joint6", "fer_joint7"]
         goal_joint_state.position = [-1.22173048, -1.43117, -0.820305, -2.33874, -0.907571, 1.18682, 0.715585]
         await self.mpi.motion_planning.plan_start_to_end(goal_joint_state, "test")
-        self.get_logger().info("Testing")
+        # await self.mpi.motion_planning.plan_cartesian_path(Pose(position=Point(x=1.0, y=1.0, z=1.0)))
         return response
 
 def main(args=None):
