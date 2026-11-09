@@ -1,8 +1,10 @@
 import rclpy
-from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallbackGroup
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
-import time
+from moveit_msgs.srv import GetPositionFK, GetPositionIK
+from sensor_msgs.msg import JointState
 from moveit_msgs.srv import GetPositionFK, GetPositionIK
 
 class RobotState:
@@ -44,6 +46,7 @@ class RobotState:
             return pose
         else:
             print("Error: Failed to calculate FK")
+            return response
 
     async def IK_calculation(self, pose=None):
         # time.sleep(0.5)
@@ -62,3 +65,4 @@ class RobotState:
             return response.solution.joint_state
         else:
             print("IK Calculation Error")
+            return response
