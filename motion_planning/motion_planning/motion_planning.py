@@ -17,10 +17,11 @@ class MotionPlanning:
         self.joint_names = ["fer_joint1", "fer_joint2", "fer_joint3", "fer_joint4", "fer_joint5", "fer_joint6", "fer_joint7"]
         self.trajectory_to_execute = None
 
+        self.callback_group = MutuallyExclusiveCallbackGroup()
         # Action client for move_action
-        self.move_group_client = ActionClient(self.node, MoveGroup, '/move_action')
+        self.move_group_client = ActionClient(self.node, MoveGroup, '/move_action', callback_group=self.callback_group)
         
-    def plan_start_to_end(self, goal_joint_config, start_joint_config=None):
+    async def plan_start_to_end(self, goal_joint_config, start_joint_config=None):
         # goal_joint_config and start_joint_config are lists of floats
 
         # Create a MoveGroup action goal to call move_action
@@ -59,26 +60,20 @@ class MotionPlanning:
         goal_msg.planning_options.look_around = False
         goal_msg.planning_options.replan = False
 
-        self.move_group_client.wait_for_server(timeout_sec=5.0)
-
+        # BEGIN CITATION
         # Call the action
-        future = self.move_group_client.send_goal_async(goal_msg, feedback_callback=self.feedback_callback)
-        future.add_done_callback(self.goal_response_callback)
-        return future
-
-    def goal_response_callback(self, future):
-        goal_handle = future.result()
+        goal_future = self.move_group_client.send_goal_async(goal_msg, feedback_callback=self.feedback_callback)
+        goal_handle = await goal_future
         if not goal_handle.accepted:
             self.node.get_logger().info('Goal rejected :(')
             return
+        
         self.node.get_logger().info('Goal accepted :)')
-        self._get_result_future = goal_handle.get_result_async()
-        self._get_result_future.add_done_callback(self.get_result_callback)
-
-    def get_result_callback(self, future):
-        result = future.result().result
-        self.trajectory_to_execute = result.planned_trajectory
+        self.result = await goal_handle.get_result_async()
+        self.trajectory_to_execute = self.result.result.planned_trajectory
         self.node.get_logger().info("Got results!")
+
+        # END CITATION
 
     def feedback_callback(self, feedback_msg):
         feedback = feedback_msg.feedback

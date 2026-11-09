@@ -2,6 +2,7 @@ import rclpy
 import sys
 from rclpy.node import Node
 from rclpy.executors import ExternalShutdownException
+from std_srvs.srv import Empty
 from .motion_planning_interface import MotionPlanningInterface
 
 
@@ -10,6 +11,13 @@ class PickNode(Node):
         super().__init__('pick_node')
         self.get_logger().info("Pick Node")
         self.mpi = MotionPlanningInterface(self)
+        self._srv = self.create_service(Empty, 'pick', self.pick_callback)
+
+    async def pick_callback(self, request, response):
+        # TESTING: run example motion plan
+        await self.mpi.motion_planning.plan_start_to_end([-1.22173048, -1.43117, -0.820305, -2.33874, -0.907571, 1.18682, 0.715585], "test")
+        self.get_logger().info("Testing")
+        return response
 
 def main(args=None):
     try:
