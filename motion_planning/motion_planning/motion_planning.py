@@ -1,4 +1,17 @@
+from types import CoroutineType
+
+
+from typing import Any
+
+
+from sensor_msgs.msg._joint_state import JointState
+
+
+from moveit_msgs.srv._get_position_ik import GetPositionIK_Response
+
+
 import rclpy
+from .robot_state import RobotState
 from rclpy.node import Node
 from rclpy.action import ActionClient
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
@@ -12,10 +25,10 @@ from .robot_state import RobotState
 
 
 class MotionPlanning:
-    def __init__(self, node: Node):
+    def __init__(self, node: Node, robot_state: RobotState):
         self.node = node
         self.trajectory_to_execute = None
-
+        self.robot_state = robot_state
         self.callback_group = MutuallyExclusiveCallbackGroup()
         # Action client for move_action
         self.move_group_client = ActionClient(self.node, MoveGroup, '/move_action', callback_group=self.callback_group)
@@ -105,6 +118,11 @@ class MotionPlanning:
             
             self.node.get_logger().info('Goal accepted :)')
             self.result = await goal_handle.get_result_async()
+
+    async def plan_to_pose(self, goal_pose, execute=True, start_joint_state=None):
+        goal_joint_state = await self.robot_state.IK_calculation(goal_pose)
+        await self.plan_start_to_end(goal_joint_state, start_joint_state)
+        
 
     def feedback_callback(self, feedback_msg):
         feedback = feedback_msg.feedback
