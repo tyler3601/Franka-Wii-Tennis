@@ -2,10 +2,10 @@ import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionClient
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
-from moveit_msgs.action import MoveGroup
-from moveit_msgs.srv import GetPlanningScene
+from moveit_msgs.action import MoveGroup, ExecuteTrajectory
+from moveit_msgs.srv import GetPlanningScene, GetCartesianPath
 from moveit_msgs.msg import MotionPlanRequest, Constraints, JointConstraint, WorkspaceParameters
-from geometry_msgs.msg import Vector3
+from geometry_msgs.msg import Vector3, Pose
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Header
 from .robot_state import RobotState
@@ -19,6 +19,9 @@ class MotionPlanning:
         self.callback_group = MutuallyExclusiveCallbackGroup()
         # Action client for move_action
         self.move_group_client = ActionClient(self.node, MoveGroup, '/move_action', callback_group=self.callback_group)
+        self.trajectory_client = ActionClient(self.node, ExecuteTrajectory, '/execute_trajectory', callback_group=self.callback_group)
+        self.cartesian_client = self.node.create_client(GetCartesianPath, '/compute_cartesian_path', callback_group=self.callback_group)
+
         
     async def plan_start_to_end(self, goal_joint_config, start_joint_config=None):
         # goal_joint_config and start_joint_config are lists of floats
@@ -73,6 +76,35 @@ class MotionPlanning:
         self.node.get_logger().info("Got results!")
 
         # END CITATION
+    
+    async def plan_cartesian_path(self, goal_pose, starting_pose=None, execute=True):
+        request = GetCartesianPath.Request()
+        request.header.frame_id = "base"
+        request.header.stamp = self.node.get_clock().now().to_msg()
+        # TODO: FIGURE OUT THE START STATE STUFF
+        # request.start_state
+        request.group_name = "fer_arm"
+        request.waypoints = [goal_pose]
+        request.max_step = 0.01
+        request.avoid_collisions = True
+        # Should we use request.max_cartesian_speed?
+        response = await self.cartesian_client.call_async(request)
+
+        self.trajectories.append(response.solution)
+
+        if execute:
+            # Call the action
+            goal_msg = ExecuteTrajectory.Goal()
+            goal_msg.trajectory = response.solution
+
+            goal_future = self.trajectory_client.send_goal_async(goal_msg, feedback_callback=self.feedback_callback)
+            goal_handle = await goal_future
+            if not goal_handle.accepted:
+                self.node.get_logger().info('Goal rejected :(')
+                return
+            
+            self.node.get_logger().info('Goal accepted :)')
+            self.result = await goal_handle.get_result_async()
 
     def feedback_callback(self, feedback_msg):
         feedback = feedback_msg.feedback
