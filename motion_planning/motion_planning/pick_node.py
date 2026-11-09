@@ -30,7 +30,7 @@ class PickNode(Node):
         self.declare_parameter('obstacle.size')
         self.obstacle_size = self.get_parameter('obstacle.size').value
 
-        self.mpi.
+
     async def pick_callback(self, request, response):
         # Moves the arm directly above the object
         
