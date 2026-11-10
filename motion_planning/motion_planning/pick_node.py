@@ -62,8 +62,9 @@ class PickNode(Node):
         goal_pose.orientation.y = 0.0
         goal_pose.orientation.z = 0.0
         goal_pose.orientation.w = 0.0
-        await self.mpi.motion_planning.plan_to_pose(goal_pose, execute=False)
-        self.get_logger().info("Testing")
+        await self.mpi.motion_planning.plan_to_pose(goal_pose, execute=True)
+
+        await self.mpi.motion_planning.plan_to_named("ready")
         return response
 
 def main(args=None):

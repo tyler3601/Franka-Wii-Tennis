@@ -34,6 +34,7 @@ class MotionPlanning:
         self.move_group_client = ActionClient(self.node, MoveGroup, '/move_action', callback_group=self.callback_group)
         self.trajectory_client = ActionClient(self.node, ExecuteTrajectory, '/execute_trajectory', callback_group=self.callback_group)
         self.cartesian_client = self.node.create_client(GetCartesianPath, '/compute_cartesian_path', callback_group=self.callback_group)
+        self.joint_names = ["fer_joint1", "fer_joint2", "fer_joint3", "fer_joint4", "fer_joint5", "fer_joint6", "fer_joint7"]
 
         
     async def plan_start_to_end(self, goal_joint_config, start_joint_config=None, execute=True):
@@ -123,6 +124,11 @@ class MotionPlanning:
     async def plan_to_pose(self, goal_pose, start_joint_state=None, execute=True):
         goal_joint_state = await self.robot_state.IK_calculation(goal_pose)
         await self.plan_start_to_end(goal_joint_state, start_joint_state, execute=execute)
+
+    async def plan_to_named(self, named_config, start_joint_state=None, execute=True):
+        saved_configurations = {"ready": JointState(name=self.joint_names, position=[0, -0.785398, 0, -2.35619449, 0, 1.5708, 0.785398]), 
+                                "extended": JointState(name=self.joint_names, position=[0, 0, 0, -0.10472, 0, 1.5708, 0.785398])}
+        await self.plan_start_to_end(saved_configurations[named_config], start_joint_config=start_joint_state, execute=execute)
 
     async def execute_saved_plan(self):
         if self.trajectory_to_execute is None:
