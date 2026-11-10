@@ -5,13 +5,14 @@ This package abstracts the lower-level ROS API away and makes motion planning ea
 
 ## Quickstart
 1. Use `ros2 launch ${motion_planning} ${pickplace.xml}` to start the simulation
-2. Use ${ros2 service call here} to place a brick
+2. Use `ros2 service call /pick std_srvs/srv/Empty "{}"` to place a brick
 
-5. Here is a video of the robot moving an object past an obstacle in simulation. 
+3. Here is a video of the robot moving an object past an obstacle in simulation. 
 
-   ${put video here}
+   [Screencast From 2026-11-10 03-24-47.webm](https://github.com/user-attachments/assets/55770561-b690-4d5e-ab28-07258e09d328)
 
-6. Here is a video of the robot moving an object past an obstacle in the real world. 
+
+4. Here is a video of the robot moving an object past an obstacle in the real world. 
 
    ${put video here}
 
