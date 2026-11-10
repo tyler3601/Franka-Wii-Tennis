@@ -9,18 +9,44 @@ from geometry_msgs.msg import Pose
 
 
 class PlanningScene:
-    def __init__(self, node: Node):
+    """Manage collision objects in the MoveIt planning scene.
 
+    Provides methods to add and remove boxes, attach and detach
+    collision objects to robot links, and load objects from ROS parameters.
+
+    Planning scene updates are sent asynchronously through the
+    ApplyPlanningScene service.
+    """
+    def __init__(self, node: Node):
+        """Initialize the planning scene interface.
+
+        Args:
+            node (Node): ROS 2 node used to create the planning scene
+                service client.
+        """
         # Attribute of Planning Scene object that stores reference to PickNode
         self.node = node
         # Client Attribute 
         self.apply_scene_client = self.node.create_client(ApplyPlanningScene, 'apply_planning_scene')
 
     def add_box(self, name, position, size):
+        """Add a box-shaped collision object to the planning scene.
+
+        Creates a collision object in the base frame and sends an
+        asynchronous request to add it to the MoveIt planning scene.
+
+        Args:
+            name (str): Unique identifier for the collision object.
+            position (list[float]): Box center position [x, y, z] in meters.
+            size (list[float]): Box dimensions [x, y, z] in meters.
+
+        Returns:
+            Future: Future containing the ApplyPlanningScene service response.
+        """
         # create an instance using "CollisionObject" class (our moveit collision object message)
         my_collision_object = CollisionObject()
         my_collision_object.id = name
-        my_collision_object.header._frame_id = "base"
+        my_collision_object.header.frame_id = "base"
 
         box = SolidPrimitive()
         box.type = SolidPrimitive.BOX
@@ -56,6 +82,17 @@ class PlanningScene:
         return future
 
     def remove_box(self, name):
+        """Remove a collision object from the planning scene.
+
+        Sends an asynchronous request to remove the object identified
+        by its name.
+
+        Args:
+            name (str): Identifier of the collision object to remove.
+
+        Returns:
+            Future: Future containing the ApplyPlanningScene service response.
+        """
         # create an instance using "CollisionObject" class (our moveit collision object message)
         my_collision_object = CollisionObject()
         my_collision_object.id = name
@@ -78,6 +115,18 @@ class PlanningScene:
 
 
     def attach_object(self,name, link_name):
+        """Attach a collision object to a robot link.
+
+        Sends an asynchronous planning scene update to attach the
+        specified object to a robot link and allow contact with that link.
+
+        Args:
+            name (str): Identifier of the collision object to attach.
+            link_name (str): Name of the robot link receiving the object.
+
+        Returns:
+            Future: Future containing the ApplyPlanningScene service response.
+        """
         my_attached_object = AttachedCollisionObject()
         my_attached_object.object.id = name
         my_attached_object.link_name = link_name
@@ -96,6 +145,18 @@ class PlanningScene:
         return future
 
     def detach_object(self,name, link_name):
+            """Detach a collision object from a robot link.
+
+            Sends an asynchronous planning scene update to remove the
+            specified object from the robot's attached collision objects.
+
+            Args:
+                name (str): Identifier of the collision object to detach.
+                link_name (str): Name of the robot link holding the object.
+
+            Returns:
+                Future: Future containing the ApplyPlanningScene service response.
+            """
             my_attached_object = AttachedCollisionObject()
             my_attached_object.object.id = name
             my_attached_object.link_name = link_name
@@ -115,6 +176,20 @@ class PlanningScene:
 
 
     def load_from_parameters(self):
+        """Load box collision objects from ROS 2 parameters.
+
+        Reads the box_names parameter and retrieves the position and size
+        of each box. Adds each box to the planning scene asynchronously.
+
+        Expected parameters:
+            box_names: List of collision object names.
+            <name>.position: Box center position [x, y, z].
+            <name>.size: Box dimensions [x, y, z].
+
+        Returns:
+            list[Future]: Futures for the individual ApplyPlanningScene
+                service requests.
+        """
         box_names = self.node.get_parameter("box_names").value
         futures = []
         for name in box_names:

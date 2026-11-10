@@ -32,39 +32,49 @@ class PickNode(Node):
         self.obstacle_size = self.get_parameter('obstacle.size').value
 
     async def pick_callback(self, request, response):
-        # Moves the arm directly above the object
-        
-        # Opens the Gripper
-
-        # Moves directly downwards until the object is between the grippers
-
-        # Close the grippers
-
-        # Lift the object slightly off the table
-
-        # Attach a rectangle the size of the object to the end effector
-
-        # Moves object to the other side of the obstacle
-
-        # Releases object and detaches rectangle
-
+        self.get_logger().info("Pick service called")
+        self.get_logger().info(f"End-effector pose: {await self.mpi.robot_state.get_ee_pose()}")
         futures = self.mpi.planning_scene.load_from_parameters()
-        # TESTING: run example motion plan
+
+        # Moves the arm directly above the object
+        goal_pose = Pose()
+
+        goal_pose.position.x = self.target_position[0]
+        goal_pose.position.y = self.target_position[1]
+        goal_pose.position.z = self.target_position[2] + self.target_size[2] + 0.1
+        goal_pose.orientation = Quaternion(x=1.0, y=0.0, z=0.0, w=0.0)
+        await self.mpi.motion_planning.plan_cartesian_path(goal_pose)
+        self.get_logger().info(f"End-effector pose: {await self.mpi.robot_state.get_ee_pose()}")
+        '''goal_joint_state = JointState()
+        goal_joint_state.name = ["fer_joint7"]
+        goal_joint_state.position = [0.0]
+        await self.mpi.motion_planning.plan_start_to_end(goal_joint_state, execute=True, group="fer_arm")'''
+
+        # Opens the Gripper
         goal_joint_state = JointState()
         goal_joint_state.name = ["fer_finger_joint1"]
-        goal_joint_state.position = [0.011]
+        goal_joint_state.position = [0.030]
         await self.mpi.motion_planning.plan_start_to_end(goal_joint_state, execute=True, group="hand")
-        # goal_pose = Pose()
-        # goal_pose.position.x = 0.5
-        # goal_pose.position.y = -0.5
-        # goal_pose.position.z = 0.5
-        # goal_pose.orientation.x = -1.0
-        # goal_pose.orientation.y = 0.0
-        # goal_pose.orientation.z = 0.0
-        # goal_pose.orientation.w = 0.0
-        # await self.mpi.motion_planning.plan_to_pose(goal_pose, execute=True)
+        '''
+        # Moves directly downwards until the object is between the grippers
+        goal_pose = Pose()
+        goal_pose.position = [self.target_position[0],
+                              self.target_position[1],
+                              self.target_position[2]]
+        await self.mpi.motion_planning.plan_to_pose(goal_pose)
 
-        # await self.mpi.motion_planning.plan_to_named("ready")
+        # Close the grippers
+        goal_joint_state = JointState()
+        goal_joint_state.name = ["fer_finger_joint1", "fer_finger_joint2"]
+        goal_joint_state.position = [0.0, 0.0]
+        await self.mpi.motion_planning.plan_start_to_end(goal_joint_state)
+
+        # Lift the object slightly off the table
+        goal_pose = Pose()
+        goal_pose.position = [self.target_position[0],
+                              self.target_position[1],
+                              self.target_position[2] + self.target_size[2] / 2.0]'''
+
         return response
 
 def main(args=None):

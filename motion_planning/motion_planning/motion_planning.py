@@ -70,6 +70,11 @@ class MotionPlanning:
         motion_plan_request.max_acceleration_scaling_factor = 0.1
         motion_plan_request.max_cartesian_speed = 0.0
         motion_plan_request.smoothness_level = 0.0
+        # Change the starting joint state if user provides one
+        if start_joint_config:
+            start_state = await self.robot_state.get_robot_state()
+            start_state.joint_state = start_joint_config
+            motion_plan_request.start_state = start_state
 
         goal_msg.request = motion_plan_request
         goal_msg.planning_options.plan_only = not execute # This will execute the trajectory as well as plan it
