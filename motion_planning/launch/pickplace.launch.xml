@@ -3,6 +3,6 @@
   <include file="$(find-pkg-share franka_fer_moveit_config)/launch/demo.launch.py" if="$(var demo)"/>
   <include file="$(find-pkg-share franka_fer_moveit_config)/launch/moveit_rviz.launch.py" unless="$(var demo)"/>
   <node pkg="motion_planning" exec="pick_node" name="pick_node" output="screen">
-    <param from="$(find-pkg-share motion_planning)/config/planning_scene.yaml"/>
+    <param from="$(find-pkg-share motion_planning)/planning_scene.yaml"/>
   </node>
 </launch>
