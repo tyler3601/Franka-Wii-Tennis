@@ -7,8 +7,8 @@ pick_node:
     table.size: [2.0, 1.0, .05]
 
     # Target object for franka to pick up
-    target.position: [0.10, -0.2, 0.05]
-    target.size: [0.1, 0.1, 0.1]
+    target.position: [0.40, -0.4, 0.05]
+    target.size: [0.05, 0.05, 0.05]
 
     # Obstacle for Franka to avoid
     obstacle.position: [0.30, 0.0, 0.125]
