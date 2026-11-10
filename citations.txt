@@ -4,3 +4,7 @@
 with UserNode
 - Claude told me to have MotionPlanningInterface be a class that imports the other classes and pass in a UserNode
 - I Asked to Claude explain design choices and reasonings for this structure
+
+
+[2] ChatGPT GPT-6, OpenAI, Used on 11/09/2026.
+- Asked ChatGPT to help write Python docstrings for the PlanningScene clas
