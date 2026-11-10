@@ -43,7 +43,7 @@ class PickNode(Node):
         goal_pose.position.y = self.target_position[1]
         goal_pose.position.z = self.target_position[2] + self.target_size[2] + 0.1
         goal_pose.orientation = Quaternion(x=1.0, y=0.0, z=0.0, w=0.0)
-        await self.mpi.motion_planning.plan_cartesian_path(goal_pose)
+        await self.mpi.motion_planning.plan_to_pose(goal_pose)
         self.get_logger().info(f"End-effector pose: {await self.mpi.robot_state.get_ee_pose()}")
         '''goal_joint_state = JointState()
         goal_joint_state.name = ["fer_joint7"]
@@ -55,25 +55,35 @@ class PickNode(Node):
         goal_joint_state.name = ["fer_finger_joint1"]
         goal_joint_state.position = [0.030]
         await self.mpi.motion_planning.plan_start_to_end(goal_joint_state, execute=True, group="hand")
-        '''
+  
         # Moves directly downwards until the object is between the grippers
         goal_pose = Pose()
-        goal_pose.position = [self.target_position[0],
-                              self.target_position[1],
-                              self.target_position[2]]
+        goal_pose.position.x = self.target_position[0]
+        goal_pose.position.y = self.target_position[1]
+        goal_pose.position.z = self.target_position[2] + 0.1
+        goal_pose.orientation = Quaternion(x=1.0, y=0.0, z=0.0, w=0.0)
         await self.mpi.motion_planning.plan_to_pose(goal_pose)
 
         # Close the grippers
         goal_joint_state = JointState()
-        goal_joint_state.name = ["fer_finger_joint1", "fer_finger_joint2"]
-        goal_joint_state.position = [0.0, 0.0]
-        await self.mpi.motion_planning.plan_start_to_end(goal_joint_state)
+        goal_joint_state.name = ["fer_finger_joint1"]
+        goal_joint_state.position = [0.025]
+        await self.mpi.motion_planning.plan_start_to_end(goal_joint_state, execute=True, group="hand")
+
+        # Remove the box from the scene
+        # futures = self.mpi.planning_scene.remove_box('target')
+
+        # Attaching a rectangle the size of the box to the end effector
+        futures = self.mpi.planning_scene.attach_object('target', 'fer_hand')
 
         # Lift the object slightly off the table
-        goal_pose = Pose()
-        goal_pose.position = [self.target_position[0],
-                              self.target_position[1],
-                              self.target_position[2] + self.target_size[2] / 2.0]'''
+        # goal_pose = Pose()
+        # goal_pose.position.x = self.target_position[0]
+        # goal_pose.position.y = self.target_position[1]
+        # goal_pose.position.z = self.target_position[2] + self.target_size[2] / 2.0
+        # goal_pose.orientation = Quaternion(x=1.0, y=0.0, z=0.0, w=0.0)
+        # await self.mpi.motion_planning.plan_to_pose(goal_pose)
+        await self.mpi.motion_planning.plan_to_named("ready")
 
         return response
 

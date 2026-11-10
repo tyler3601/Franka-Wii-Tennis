@@ -40,7 +40,7 @@ class RobotState:
             joint_states = self.current_joint_states
 
         request = GetPositionFK.Request()
-        request.header.frame_id = "fer_link0"
+        request.header.frame_id = "base"
         request.fk_link_names = ["fer_hand"]
         request.robot_state.joint_state = joint_states
         response = await self.fk_client.call_async(request)
