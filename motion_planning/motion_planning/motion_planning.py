@@ -36,7 +36,7 @@ class MotionPlanning:
         self.cartesian_client = self.node.create_client(GetCartesianPath, '/compute_cartesian_path', callback_group=self.callback_group)
 
         
-    async def plan_start_to_end(self, goal_joint_config, start_joint_config=None):
+    async def plan_start_to_end(self, goal_joint_config, start_joint_config=None, execute=True):
         # goal_joint_config and start_joint_config are lists of floats
 
         # Create a MoveGroup action goal to call move_action
@@ -71,7 +71,7 @@ class MotionPlanning:
         motion_plan_request.smoothness_level = 0.0
 
         goal_msg.request = motion_plan_request
-        goal_msg.planning_options.plan_only = False # This will execute the trajectory as well as plan it
+        goal_msg.planning_options.plan_only = not execute # This will execute the trajectory as well as plan it
         goal_msg.planning_options.look_around = False
         goal_msg.planning_options.replan = False
 
@@ -85,7 +85,8 @@ class MotionPlanning:
         
         self.node.get_logger().info('Goal accepted :)')
         self.result = await goal_handle.get_result_async()
-        self.trajectory_to_execute = self.result.result.planned_trajectory
+        if (execute == False):
+            self.trajectory_to_execute = self.result.result.planned_trajectory
         self.node.get_logger().info("Got results!")
 
         # END CITATION
@@ -103,8 +104,6 @@ class MotionPlanning:
         # Should we use request.max_cartesian_speed?
         response = await self.cartesian_client.call_async(request)
 
-        # self.trajectories.append(response.solution)
-
         if execute:
             # Call the action
             goal_msg = ExecuteTrajectory.Goal()
@@ -118,11 +117,29 @@ class MotionPlanning:
             
             self.node.get_logger().info('Goal accepted :)')
             self.result = await goal_handle.get_result_async()
+        else:
+            self.trajectory_to_execute = response.solution
 
-    async def plan_to_pose(self, goal_pose, execute=True, start_joint_state=None):
+    async def plan_to_pose(self, goal_pose, start_joint_state=None, execute=True):
         goal_joint_state = await self.robot_state.IK_calculation(goal_pose)
-        await self.plan_start_to_end(goal_joint_state, start_joint_state)
+        await self.plan_start_to_end(goal_joint_state, start_joint_state, execute=execute)
+
+    async def execute_saved_plan(self):
+        if self.trajectory_to_execute is None:
+            self.node.get_logger().error("No saved trajectory!")
+            return
+        # Call the action
+        goal_msg = ExecuteTrajectory.Goal()
+        goal_msg.trajectory = self.trajectory_to_execute
+
+        goal_future = self.trajectory_client.send_goal_async(goal_msg, feedback_callback=self.feedback_callback)
+        goal_handle = await goal_future
+        if not goal_handle.accepted:
+            self.node.get_logger().info('Goal rejected :(')
+            return
         
+        self.node.get_logger().info('Goal accepted :)')
+        self.result = await goal_handle.get_result_async()
 
     def feedback_callback(self, feedback_msg):
         feedback = feedback_msg.feedback
