@@ -37,7 +37,7 @@ class MotionPlanning:
         self.joint_names = ["fer_joint1", "fer_joint2", "fer_joint3", "fer_joint4", "fer_joint5", "fer_joint6", "fer_joint7"]
 
         
-    async def plan_start_to_end(self, goal_joint_config, start_joint_config=None, execute=True):
+    async def plan_start_to_end(self, goal_joint_config, start_joint_config=None, execute=True, group="fer_arm"):
         # goal_joint_config and start_joint_config are lists of floats
 
         # Create a MoveGroup action goal to call move_action
@@ -59,7 +59,7 @@ class MotionPlanning:
         motion_plan_request.goal_constraints = [Constraints(joint_constraints=joint_constraints)]
 
         # The group of joints that we are moving
-        motion_plan_request.group_name = "fer_arm"
+        motion_plan_request.group_name = group
         # Maximum number of planning attempts and the time we allow for planning
         motion_plan_request.num_planning_attempts = 10
         motion_plan_request.allowed_planning_time = 5.0
@@ -97,13 +97,13 @@ class MotionPlanning:
 
         # END CITATION
     
-    async def plan_cartesian_path(self, goal_pose, starting_pose=None, execute=True):
+    async def plan_cartesian_path(self, goal_pose, starting_pose=None, execute=True, group="fer_arm"):
         request = GetCartesianPath.Request()
         request.header.frame_id = "base"
         request.header.stamp = self.node.get_clock().now().to_msg()
         # TODO: FIGURE OUT THE START STATE STUFF
         # request.start_state
-        request.group_name = "fer_arm"
+        request.group_name = group
         request.waypoints = [goal_pose]
         request.max_step = 0.01
         request.avoid_collisions = True
