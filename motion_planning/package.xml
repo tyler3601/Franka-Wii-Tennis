@@ -3,9 +3,9 @@
 <package format="3">
   <name>motion_planning</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+  <description>Motion Planning Package for Franka Emika Robot</description>
   <maintainer email="zihongw2023@gmail.com">Jonathan Wu</maintainer>
-  <license>TODO: License declaration</license>
+  <license>MIT</license>
 
   <exec_depend>rclpy</exec_depend>
   <exec_depend>moveit_msgs</exec_depend>

@@ -1,12 +1,11 @@
-from geometry_msgs.msg import Pose, Vector3
-import rclpy
-from rclpy.action import ActionClient
-from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
-from rclpy.node import Node
+from geometry_msgs.msg import Vector3
 from moveit_msgs.action import ExecuteTrajectory, MoveGroup
 from moveit_msgs.msg import Constraints, JointConstraint, MotionPlanRequest, WorkspaceParameters
 from moveit_msgs.srv import GetCartesianPath
 from moveit_msgs.srv._get_position_ik import GetPositionIK_Response
+from rclpy.action import ActionClient
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+from rclpy.node import Node
 from sensor_msgs.msg import JointState
 from sensor_msgs.msg._joint_state import JointState
 from std_msgs.msg import Header

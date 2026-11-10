@@ -1,9 +1,8 @@
 from geometry_msgs.msg import Pose
-import rclpy
-from rclpy.node import Node
 from moveit_msgs.msg import AttachedCollisionObject, CollisionObject
 from moveit_msgs.msg import PlanningScene as PlanningSceneMsg
 from moveit_msgs.srv import ApplyPlanningScene
+from rclpy.node import Node
 from shape_msgs.msg import SolidPrimitive
 
 

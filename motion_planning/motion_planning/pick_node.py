@@ -37,7 +37,7 @@ class PickNode(Node):
     async def pick_callback(self, request, response):
         self.get_logger().info('Pick service called')
         self.get_logger().info(f'End-effector pose: {await self.mpi.robot_state.get_ee_pose()}')
-        futures = self.mpi.planning_scene.load_from_parameters()
+        self.mpi.planning_scene.load_from_parameters()
 
         # Moves the arm directly above the object
         goal_pose = Pose()

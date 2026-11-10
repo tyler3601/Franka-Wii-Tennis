@@ -22,8 +22,8 @@ setup(
     zip_safe=True,
     maintainer='Jonathan Wu',
     maintainer_email='zihongw2023@gmail.com',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    description='Motion Planning Package for Franka Emika Robot',
+    license='MIT',
     extras_require={
         'test': [
             'pytest',

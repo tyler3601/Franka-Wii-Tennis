@@ -1,11 +1,11 @@
-import rclpy
+from moveit_msgs.srv import GetPlanningScene, GetPositionFK, GetPositionIK
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
-from moveit_msgs.srv import GetPlanningScene, GetPositionFK, GetPositionIK
 from sensor_msgs.msg import JointState
 
 
 class RobotState:
+
     def __init__(self, node: Node):
         self.node = node
         self.current_joint_states = None
