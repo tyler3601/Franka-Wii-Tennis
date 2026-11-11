@@ -83,7 +83,7 @@ class MotionPlanning:
         goal_msg.planning_options.look_around = False
         goal_msg.planning_options.replan = False
 
-        # BEGIN CITATION
+        # BEGIN_CITATION [2]
         # Call the action
         goal_future = self.move_group_client.send_goal_async(
             goal_msg,
@@ -99,8 +99,7 @@ class MotionPlanning:
         if execute is False:
             self.trajectory_to_execute = self.result.result.planned_trajectory
         self.node.get_logger().info('Got results!')
-
-        # END CITATION
+        # END_CITATION
 
     async def plan_cartesian_path(self,
                                   goal_pose,
@@ -110,8 +109,11 @@ class MotionPlanning:
         request = GetCartesianPath.Request()
         request.header.frame_id = 'base'
         request.header.stamp = self.node.get_clock().now().to_msg()
-        # TODO: FIGURE OUT THE START STATE STUFF
-        # request.start_state
+        if starting_pose:
+            start_state = await self.robot_state.get_robot_state()
+            joint_state = await self.robot_state.IK_calculation(starting_pose)
+            start_state.joint_state = joint_state
+            request.start_state = start_state
         request.group_name = group
         request.waypoints = [goal_pose]
         request.max_step = 0.01
