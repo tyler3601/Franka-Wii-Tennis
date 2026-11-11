@@ -13,9 +13,40 @@ from std_msgs.msg import Header
 from .robot_state import RobotState
 
 
-class MotionPlanning:
+class MotionPlanner:
+    """
+    Provides motion planning and trajectory execution functionality through MoveIt 2.
+
+    Creates ROS 2 action clients for the MoveGroup and ExecuteTrajectory actions,
+    and a service client for the GetCartesianPath service. Supports joint-space
+    planning, Cartesian path planning, inverse-kinematics-based pose planning,
+    named joint configurations, and execution of previously saved trajectories.
+    """
 
     def __init__(self, node: Node, robot_state: RobotState):
+        """
+        Initialize the motion planning interface and create ROS 2 clients.
+
+        Creates the following ROS 2 clients:
+            - MoveGroup action client (/move_action): Plans motions between
+              specified joint configurations.
+            - ExecuteTrajectory action client (/execute_trajectory): Executes
+              planned robot trajectories.
+            - GetCartesianPath service client (/compute_cartesian_path):
+              Computes Cartesian paths between end-effector poses.
+
+        All clients use a shared MutuallyExclusiveCallbackGroup to prevent
+        concurrent execution of their callbacks.
+
+        :param node: ROS 2 node used to create clients and access the ROS clock
+            and logger.
+        :type node: Node
+        :param robot_state: Robot state interface used to retrieve the current
+            robot configuration and calculate inverse kinematics.
+        :type robot_state: RobotState
+        :returns: None
+        :rtype: None
+        """
         self.node = node
         self.trajectory_to_execute = None
         self.robot_state = robot_state
@@ -35,6 +66,34 @@ class MotionPlanning:
 
     async def plan_start_to_end(self, goal_joint_config, start_joint_config=None,
                                 execute=True, group='fer_arm'):
+        """
+        Plan a joint-space trajectory between specified joint configurations.
+
+        Constructs a MoveGroup action goal containing a MotionPlanRequest with
+        the desired joint constraints, planning group, workspace parameters,
+        and planning settings. Sends the request to the MoveGroup action server
+        using the /move_action action client.
+
+        If a starting joint configuration is provided, retrieves the current
+        robot state through RobotState and replaces its joint state with the
+        specified starting configuration.
+
+        If execution is disabled, saves the resulting trajectory in
+        self.trajectory_to_execute for later execution.
+
+        :param goal_joint_config: Desired goal joint configuration.
+        :type goal_joint_config: JointState
+        :param start_joint_config: Optional starting joint configuration.
+            If omitted, MoveIt uses the current robot state.
+        :type start_joint_config: JointState or None
+        :param execute: Whether to execute the planned trajectory immediately.
+            If False, saves the planned trajectory for later execution.
+        :type execute: bool
+        :param group: Name of the MoveIt planning group to use.
+        :type group: str
+        :returns: None. The planning result is stored in self.result.
+        :rtype: None
+        """
         # goal_joint_config and start_joint_config are lists of floats
 
         # Create a MoveGroup action goal to call move_action
@@ -106,6 +165,37 @@ class MotionPlanning:
                                   starting_pose=None,
                                   execute=True,
                                   group='fer_arm'):
+        """
+        Plan and optionally execute a Cartesian path to a target pose.
+
+        Constructs a GetCartesianPath service request containing the target
+        Cartesian waypoint, planning group, and Cartesian path parameters.
+        Sends the request to the /compute_cartesian_path service using the
+        Cartesian path service client.
+
+        If a starting pose is provided, calculates its corresponding joint
+        configuration using inverse kinematics through RobotState and uses
+        it as the starting state for the Cartesian path request.
+
+        If execution is enabled, sends the resulting trajectory to the
+        ExecuteTrajectory action server using the /execute_trajectory action
+        client. Otherwise, saves the trajectory in self.trajectory_to_execute.
+
+        :param goal_pose: Target end-effector pose defining the Cartesian
+            waypoint.
+        :type goal_pose: Pose or PoseStamped
+        :param starting_pose: Optional starting end-effector pose. If provided,
+            inverse kinematics is used to calculate the starting joint state.
+        :type starting_pose: Pose or PoseStamped or None
+        :param execute: Whether to execute the resulting trajectory immediately.
+            If False, saves the trajectory for later execution.
+        :type execute: bool
+        :param group: Name of the MoveIt planning group to use.
+        :type group: str
+        :returns: None. The trajectory is either executed or saved in
+            self.trajectory_to_execute.
+        :rtype: None
+        """
         request = GetCartesianPath.Request()
         request.header.frame_id = 'base'
         request.header.stamp = self.node.get_clock().now().to_msg()
@@ -141,10 +231,51 @@ class MotionPlanning:
             self.trajectory_to_execute = response.solution
 
     async def plan_to_pose(self, goal_pose, start_joint_state=None, execute=True):
+        """
+        Plan a trajectory to a desired end-effector pose using inverse kinematics.
+
+        Calculates the joint configuration corresponding to the target pose
+        using the inverse-kinematics functionality provided by RobotState.
+        Passes the resulting joint configuration to plan_start_to_end(), which
+        uses the MoveGroup action server (/move_action) to plan and optionally
+        execute the trajectory.
+
+        :param goal_pose: Desired end-effector pose.
+        :type goal_pose: Pose or PoseStamped
+        :param start_joint_state: Optional initial joint configuration from
+            which to plan the trajectory.
+        :type start_joint_state: JointState or None
+        :param execute: Whether to execute the planned trajectory immediately.
+        :type execute: bool
+        :returns: None. Delegates planning and execution to plan_start_to_end().
+        :rtype: None
+        """
         goal_joint_state = await self.robot_state.IK_calculation(goal_pose)
         await self.plan_start_to_end(goal_joint_state, start_joint_state, execute=execute)
 
     async def plan_to_named(self, named_config, start_joint_state=None, execute=True):
+        """
+        Plan a trajectory to a predefined named joint configuration.
+
+        Selects a predefined joint configuration from the saved configurations
+        dictionary and passes it to plan_start_to_end(). Uses the MoveGroup
+        action server (/move_action) to plan and optionally execute the
+        resulting trajectory.
+
+        Supported configurations:
+            - 'ready'
+            - 'extended'
+
+        :param named_config: Name of the predefined joint configuration.
+        :type named_config: str
+        :param start_joint_state: Optional initial joint configuration from
+            which to plan the trajectory.
+        :type start_joint_state: JointState or None
+        :param execute: Whether to execute the planned trajectory immediately.
+        :type execute: bool
+        :returns: None. Delegates planning and execution to plan_start_to_end().
+        :rtype: None
+        """
         saved_configurations = {
             'ready': JointState(name=self.joint_names,
                                 position=[0, -0.785398, 0, -2.35619449, 0, 1.5708, 0.785398]),
@@ -158,6 +289,20 @@ class MotionPlanning:
         )
 
     async def execute_saved_plan(self):
+        """
+        Execute a previously planned and saved trajectory.
+
+        Creates an ExecuteTrajectory action goal using the trajectory stored
+        in self.trajectory_to_execute and sends it to the
+        /execute_trajectory action server using the corresponding action client.
+
+        Waits for the action server to accept the goal and for the execution
+        result. If no trajectory has been saved, logs an error and returns
+        without sending an action goal.
+
+        :returns: None. The execution result is stored in self.result.
+        :rtype: None
+        """
         if self.trajectory_to_execute is None:
             self.node.get_logger().error('No saved trajectory!')
             return

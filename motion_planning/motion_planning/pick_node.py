@@ -11,8 +11,57 @@ from .motion_planning_interface import MotionPlanningInterface
 
 
 class PickNode(Node):
+    """
+    ROS 2 node implementing a pick-and-place task using MoveIt 2.
 
+    Provides a 'pick' service that triggers a sequence of robot motions to
+    pick up a target object, move it around an obstacle, and release it at
+    a different location.
+
+    Uses MotionPlanningInterface to access motion planning, robot state,
+    and planning scene functionality.
+
+    Declares ROS 2 parameters describing the names, positions, and dimensions
+    of collision objects in the planning scene:
+        - box_names: Names of the collision objects.
+        - table.position: Position of the table.
+        - table.size: Dimensions of the table.
+        - target.position: Position of the target object.
+        - target.size: Dimensions of the target object.
+        - obstacle.position: Position of the obstacle.
+        - obstacle.size: Dimensions of the obstacle.
+
+    The pick-and-place sequence consists of:
+        1. Loading collision objects into the planning scene.
+        2. Moving the end effector above the target.
+        3. Opening the gripper.
+        4. Moving the end effector down to the target.
+        5. Closing the gripper to grasp the object.
+        6. Attaching the target collision object to the end effector.
+        7. Lifting and moving the object around the obstacle.
+        8. Opening the gripper to release the object.
+        9. Detaching the collision object from the end effector.
+        10. Moving the robot back to its ready configuration.
+    """
     def __init__(self):
+        """
+        Initialize the pick-and-place node and declare task parameters.
+
+        Initializes the ROS 2 node with the name 'pick_node', creates a
+        MotionPlanningInterface instance, and registers an Empty service
+        named 'pick' to trigger the pick-and-place task.
+
+        Declares and retrieves parameters defining the collision objects
+        used in the planning scene, including their names, positions, and
+        dimensions.
+
+        ROS 2 interfaces:
+            - Service server ('pick', Empty): Triggers the pick-and-place
+              sequence when called.
+
+        :returns: None
+        :rtype: None
+        """
         super().__init__('pick_node')
         self.get_logger().info('Pick Node')
         self.mpi = MotionPlanningInterface(self)
@@ -35,6 +84,41 @@ class PickNode(Node):
         self.obstacle_size = self.get_parameter('obstacle.size').value
 
     async def pick_callback(self, request, response):
+        """
+        Execute a pick-and-place task when the 'pick' service is called.
+
+        Implements a sequence of motion planning and gripper commands to
+        grasp the target object, move it around an obstacle, and release
+        it at a new location.
+
+        The task uses MotionPlanningInterface to interact with the following
+        MoveIt 2 functionality:
+
+            - Motion planning through the MoveGroup action client
+              (/move_action).
+            - Trajectory execution through the ExecuteTrajectory action client
+              (/execute_trajectory).
+            - End-effector pose retrieval through the GetPositionFK service
+              (/compute_fk).
+            - Inverse kinematics through the GetPositionIK service
+              (/compute_ik).
+            - Planning scene updates to load collision objects, attach the
+              target object to the end effector, and detach it after placement.
+
+        The gripper is controlled by planning joint-space trajectories for
+        the 'hand' planning group using the 'fer_finger_joint1' joint.
+
+        The target object is initially located using the target.position and
+        target.size parameters. Its destination is on the opposite side of
+        the obstacle along the Y-axis.
+
+        :param request: Incoming Empty service request.
+        :type request: std_srvs.srv.Empty.Request
+        :param response: Empty service response returned after the task.
+        :type response: std_srvs.srv.Empty.Response
+        :returns: Service response after completing the pick-and-place sequence.
+        :rtype: std_srvs.srv.Empty.Response
+        """
         self.get_logger().info('Pick service called')
         self.get_logger().info(f'End-effector pose: {await self.mpi.robot_state.get_ee_pose()}')
         self.mpi.planning_scene.load_from_parameters()

@@ -9,3 +9,4 @@ with UserNode
 [2] ChatGPT GPT-6, OpenAI, Used on 11/09/2026.
 - Asked ChatGPT to help write Python docstrings for the PlanningScene class
 - Asked ChatGPT to help convert ros2 example action code to async version
+- Asked ChatGPT to write all of the docstrings for motion_planning.py, robot_state.py, and pick_node.py
