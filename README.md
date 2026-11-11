@@ -14,6 +14,12 @@ This package abstracts the lower-level ROS API away and makes motion planning ea
 
 4. Here is a video of the robot moving an object past an obstacle in the real world. 
 
-   ${put video here}
+   https://github.com/user-attachments/assets/7379f6b3-fc74-4a3f-a026-75bdca034bf0
+
+   
+
+
+
+
 
    
