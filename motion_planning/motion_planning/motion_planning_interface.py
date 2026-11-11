@@ -6,7 +6,6 @@ from .robot_state import RobotState
 
 
 class MotionPlanningInterface:
-
     def __init__(self, node: Node):
         self.node = node
         self.planning_scene = PlanningScene(node)

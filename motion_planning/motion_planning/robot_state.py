@@ -1,4 +1,6 @@
-from moveit_msgs.srv import GetPlanningScene, GetPositionFK, GetPositionIK
+from moveit_msgs.srv import GetPlanningScene
+from moveit_msgs.srv import GetPositionFK
+from moveit_msgs.srv import GetPositionIK
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
@@ -18,6 +20,7 @@ class RobotState:
     obtaining the end-effector pose, and calculating joint configurations
     corresponding to desired end-effector poses.
     """
+
     def __init__(self, node: Node):
         """
         Initialize the robot state interface and create ROS 2 communication interfaces.
@@ -54,23 +57,17 @@ class RobotState:
             '/joint_states',
             self.joint_state_callback,
             10,
-            callback_group=self.callback_group
+            callback_group=self.callback_group,
         )
         # CLIENTS
         self.ik_client = self.node.create_client(
-            GetPositionIK,
-            '/compute_ik',
-            callback_group=self.callback_group
+            GetPositionIK, '/compute_ik', callback_group=self.callback_group
         )
         self.fk_client = self.node.create_client(
-            GetPositionFK,
-            '/compute_fk',
-            callback_group=self.callback_group
+            GetPositionFK, '/compute_fk', callback_group=self.callback_group
         )
         self.gps_client = self.node.create_client(
-            GetPlanningScene,
-            '/get_planning_scene',
-            callback_group=self.callback_group
+            GetPlanningScene, '/get_planning_scene', callback_group=self.callback_group
         )
 
     async def get_robot_state(self):

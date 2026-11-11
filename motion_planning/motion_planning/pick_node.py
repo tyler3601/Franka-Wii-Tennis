@@ -1,6 +1,7 @@
 import sys
 
-from geometry_msgs.msg import Pose, Quaternion
+from geometry_msgs.msg import Pose
+from geometry_msgs.msg import Quaternion
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -43,6 +44,7 @@ class PickNode(Node):
         9. Detaching the collision object from the end effector.
         10. Moving the robot back to its ready configuration.
     """
+
     def __init__(self):
         """
         Initialize the pick-and-place node and declare task parameters.
@@ -137,9 +139,9 @@ class PickNode(Node):
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_finger_joint1']
         goal_joint_state.position = [0.030]
-        await self.mpi.motion_planning.plan_start_to_end(goal_joint_state,
-                                                         execute=True,
-                                                         group='hand')
+        await self.mpi.motion_planning.plan_start_to_end(
+            goal_joint_state, execute=True, group='hand'
+        )
 
         # Moves directly downwards until the object is between the grippers
         goal_pose = Pose()
@@ -153,9 +155,9 @@ class PickNode(Node):
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_finger_joint1']
         goal_joint_state.position = [0.025]
-        await self.mpi.motion_planning.plan_start_to_end(goal_joint_state,
-                                                         execute=True,
-                                                         group='hand')
+        await self.mpi.motion_planning.plan_start_to_end(
+            goal_joint_state, execute=True, group='hand'
+        )
 
         # Remove the box from the scene
         # futures = self.mpi.planning_scene.remove_box('target')
@@ -176,9 +178,9 @@ class PickNode(Node):
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_finger_joint1']
         goal_joint_state.position = [0.035]
-        await self.mpi.motion_planning.plan_start_to_end(goal_joint_state,
-                                                         execute=True,
-                                                         group='hand')
+        await self.mpi.motion_planning.plan_start_to_end(
+            goal_joint_state, execute=True, group='hand'
+        )
 
         self.mpi.planning_scene.detach_object('target', 'fer_hand')
 

@@ -1,8 +1,11 @@
 from geometry_msgs.msg import Vector3
-from moveit_msgs.action import ExecuteTrajectory, MoveGroup
-from moveit_msgs.msg import Constraints, JointConstraint, MotionPlanRequest, WorkspaceParameters
+from moveit_msgs.action import ExecuteTrajectory
+from moveit_msgs.action import MoveGroup
+from moveit_msgs.msg import Constraints
+from moveit_msgs.msg import JointConstraint
+from moveit_msgs.msg import MotionPlanRequest
+from moveit_msgs.msg import WorkspaceParameters
 from moveit_msgs.srv import GetCartesianPath
-from moveit_msgs.srv._get_position_ik import GetPositionIK_Response
 from rclpy.action import ActionClient
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
@@ -52,20 +55,28 @@ class MotionPlanner:
         self.robot_state = robot_state
         self.callback_group = MutuallyExclusiveCallbackGroup()
         # Action client for move_action
-        self.move_group_client = ActionClient(self.node, MoveGroup,
-                                              '/move_action',
-                                              callback_group=self.callback_group)
-        self.trajectory_client = ActionClient(self.node, ExecuteTrajectory,
-                                              '/execute_trajectory',
-                                              callback_group=self.callback_group)
-        self.cartesian_client = self.node.create_client(GetCartesianPath,
-                                                        '/compute_cartesian_path',
-                                                        callback_group=self.callback_group)
-        self.joint_names = ['fer_joint1', 'fer_joint2', 'fer_joint3', 'fer_joint4',
-                            'fer_joint5', 'fer_joint6', 'fer_joint7']
+        self.move_group_client = ActionClient(
+            self.node, MoveGroup, '/move_action', callback_group=self.callback_group
+        )
+        self.trajectory_client = ActionClient(
+            self.node, ExecuteTrajectory, '/execute_trajectory', callback_group=self.callback_group
+        )
+        self.cartesian_client = self.node.create_client(
+            GetCartesianPath, '/compute_cartesian_path', callback_group=self.callback_group
+        )
+        self.joint_names = [
+            'fer_joint1',
+            'fer_joint2',
+            'fer_joint3',
+            'fer_joint4',
+            'fer_joint5',
+            'fer_joint6',
+            'fer_joint7',
+        ]
 
-    async def plan_start_to_end(self, goal_joint_config, start_joint_config=None,
-                                execute=True, group='fer_arm'):
+    async def plan_start_to_end(
+        self, goal_joint_config, start_joint_config=None, execute=True, group='fer_arm'
+    ):
         """
         Plan a joint-space trajectory between specified joint configurations.
 
@@ -103,19 +114,23 @@ class MotionPlanner:
 
         # Workspace parameters defining the limits of where the robot can move
         workspace_parameters = WorkspaceParameters()
-        workspace_parameters.header = Header(stamp=self.node.get_clock().now().to_msg(),
-                                             frame_id='base')
+        workspace_parameters.header = Header(
+            stamp=self.node.get_clock().now().to_msg(), frame_id='base'
+        )
         workspace_parameters.min_corner = Vector3(x=-1.0, y=-1.0, z=-1.0)
         workspace_parameters.max_corner = Vector3(x=1.0, y=1.0, z=1.0)
 
         # Setup where we want to go by creating JointConstraint objects
         joint_constraints = []
         for i in range(len(goal_joint_config.name)):
-            joint_constraints.append(JointConstraint(
-                                                     joint_name=goal_joint_config.name[i],
-                                                     position=goal_joint_config.position[i],
-                                                     tolerance_above=0.001,
-                                                     tolerance_below=0.001))
+            joint_constraints.append(
+                JointConstraint(
+                    joint_name=goal_joint_config.name[i],
+                    position=goal_joint_config.position[i],
+                    tolerance_above=0.001,
+                    tolerance_below=0.001,
+                )
+            )
 
         motion_plan_request.goal_constraints = [Constraints(joint_constraints=joint_constraints)]
 
@@ -145,8 +160,7 @@ class MotionPlanner:
         # BEGIN_CITATION [2]
         # Call the action
         goal_future = self.move_group_client.send_goal_async(
-            goal_msg,
-            feedback_callback=self.feedback_callback
+            goal_msg, feedback_callback=self.feedback_callback
         )
         goal_handle = await goal_future
         if not goal_handle.accepted:
@@ -160,11 +174,9 @@ class MotionPlanner:
         self.node.get_logger().info('Got results!')
         # END_CITATION
 
-    async def plan_cartesian_path(self,
-                                  goal_pose,
-                                  starting_pose=None,
-                                  execute=True,
-                                  group='fer_arm'):
+    async def plan_cartesian_path(
+        self, goal_pose, starting_pose=None, execute=True, group='fer_arm'
+    ):
         """
         Plan and optionally execute a Cartesian path to a target pose.
 
@@ -217,8 +229,7 @@ class MotionPlanner:
             goal_msg.trajectory = response.solution
 
             goal_future = self.trajectory_client.send_goal_async(
-                goal_msg,
-                feedback_callback=self.feedback_callback
+                goal_msg, feedback_callback=self.feedback_callback
             )
             goal_handle = await goal_future
             if not goal_handle.accepted:
@@ -277,15 +288,17 @@ class MotionPlanner:
         :rtype: None
         """
         saved_configurations = {
-            'ready': JointState(name=self.joint_names,
-                                position=[0, -0.785398, 0, -2.35619449, 0, 1.5708, 0.785398]),
-            'extended': JointState(name=self.joint_names,
-                                   position=[0, 0, 0, -0.10472, 0, 1.5708, 0.785398])
+            'ready': JointState(
+                name=self.joint_names, position=[0, -0.785398, 0, -2.35619449, 0, 1.5708, 0.785398]
+            ),
+            'extended': JointState(
+                name=self.joint_names, position=[0, 0, 0, -0.10472, 0, 1.5708, 0.785398]
+            ),
         }
         await self.plan_start_to_end(
             saved_configurations[named_config],
             start_joint_config=start_joint_state,
-            execute=execute
+            execute=execute,
         )
 
     async def execute_saved_plan(self):
@@ -311,8 +324,7 @@ class MotionPlanner:
         goal_msg.trajectory = self.trajectory_to_execute
 
         goal_future = self.trajectory_client.send_goal_async(
-            goal_msg,
-            feedback_callback=self.feedback_callback
+            goal_msg, feedback_callback=self.feedback_callback
         )
         goal_handle = await goal_future
         if not goal_handle.accepted:
