@@ -29,7 +29,7 @@ def generate_test_description():
         [
             EnableRmwIsolation(),
             IncludeLaunchDescription(
-                PathJoinSubstitution([pkg_share, 'launch', 'pickplace.launch.xml']),
+                PathJoinSubstitution([pkg_share, 'pickplace.launch.xml']),
                 launch_arguments={'demo': 'true'}.items(),
             ),
             ReadyToTest(),
@@ -126,6 +126,7 @@ class TestMotionPlanning(unittest.TestCase):
 
         # Verify that the motion planning action succeeded.
         result = self.mpi.motion_planning.result
+        # print(result)
 
         self.assertIsNotNone(result, 'No motion planning result received')
 
