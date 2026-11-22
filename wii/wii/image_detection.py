@@ -21,7 +21,7 @@ class YoloNode(Node):
     model (string) - The Yolo model to use: see docs.ultralytics.org for available values. Default is yolo11n.pt
     """
     def __init__(self):
-        super().__init__("pose")
+        super().__init__("yolo_node")
         self.bridge = CvBridge()
         self.declare_parameter("model",
                                value="yolo11n.pt")

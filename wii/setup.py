@@ -25,6 +25,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'yolo_node = wii.image_detection:main',
         ],
     },
 )
