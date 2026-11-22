@@ -12,7 +12,11 @@ From the ROS 2 workspace root (`ws/`):
 source /opt/ros/lyrical/setup.bash
 colcon build --symlink-install
 source install/setup.bash
+```
 
+Install Ultralytics:
+
+```bash
 PREFIX=$(ros2 pkg prefix wii)
 PYTHONUSERBASE=$PREFIX python3 -m pip install --user --break-system-packages "ultralytics==8.4.216"
 ```
