@@ -23,8 +23,8 @@ class YoloNode(Node):
     def __init__(self):
         super().__init__("yolo_node")
         self.bridge = CvBridge()
-        self.declare_parameter("model",
-                               value="yolo11n.pt")
+        self.declare_parameter("model",value="yolo11n.pt")
+        
         self.model = YOLO(self.get_parameter("model").get_parameter_value().string_value)
         self.create_subscription(Image, 'image', self.yolo_callback, 10)
         self.pub = self.create_publisher(Image, 'new_image', 10)
