@@ -67,8 +67,11 @@ class YoloNode(Node):
             #print(self.object)
             self.coord = box.xyxy
 
-            cx = (self.coord[0] + self.coord[2]) / 2
-            cy = (self.coord[1] + self.coord[3]) / 2
+            cx = (self.coord[0][0] + self.coord[0][2]) / 2
+            cy = (self.coord[0][1] + self.coord[0][3]) / 2
+
+            print(f"coords: {cx},{cy}")
+            #print(f"coords: {self.coord}")
 
 
         frame = results[0].plot()
