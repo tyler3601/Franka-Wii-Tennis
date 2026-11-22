@@ -3,6 +3,7 @@ from ultralytics import YOLO
 from rclpy.node import Node
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge
+import cv2      
 
 
 class YoloNode(Node):
@@ -24,10 +25,32 @@ class YoloNode(Node):
         super().__init__("yolo_node")
         self.bridge = CvBridge()
         self.declare_parameter("model",value="yolo11n.pt")
-        
+
+        input_path = "/home/tylermoran/Documents/Fall2026/ME_450_ES/tennis_data/singles_1.webm"
+        self.cap = cv2.VideoCapture(input_path)
+        if not self.cap.isOpened():
+            raise RuntimeError(f"Error: Could not open video file {input_path}")
+
+        #frequency = 1 / T 
+        self.timer = self.create_timer(1 /30.0, self.video_callback)
+
+
         self.model = YOLO(self.get_parameter("model").get_parameter_value().string_value)
-        self.create_subscription(Image, 'image', self.yolo_callback, 10)
+        #self.create_subscription(Image, 'image', self.yolo_callback, 10)
         self.pub = self.create_publisher(Image, 'new_image', 10)
+
+    def video_callback(self):
+        """"Read a frame fromt the video"""
+        success, frame = self.cap.read()
+        if not success:
+            self.timer.cancel()
+            self.cap.release()
+            self.get_logger().info("Video finished.")
+            return
+        #convert to ROS image message
+        img_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
+        # Call yolo model function with this frame 
+        self.yolo_callback(img_msg)
 
     def yolo_callback(self, image):
         """Identify all the objects in the scene"""
