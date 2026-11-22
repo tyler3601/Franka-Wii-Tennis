@@ -58,7 +58,22 @@ class YoloNode(Node):
         cv_image = self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8')
         # Run the model
         results = self.model(cv_image)
-        # Get the result and draw it on an OpenCV image
+
+        # Loop through bouding boxes
+        # we only pass in one frame so we use results[0]
+        print("new frame")
+        for box in results[0].boxes:
+            self.object = box.cls
+            #print(self.object)
+            self.coord = box.xyxy
+
+            cx = (self.coord[0][0] + self.coord[0][2]) / 2
+            cy = (self.coord[0][1] + self.coord[0][3]) / 2
+
+            print(f"coords: {cx},{cy}")
+            #print(f"coords: {self.coord}")
+
+
         frame = results[0].plot()
         new_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
         # publish

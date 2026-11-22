@@ -1,0 +1,9 @@
+[1t] Ultralytics, /Working with Results/,
+     https://docs.ultralytics.com/modes/predict#working-with-results
+     Accessed: 11/21/2026.
+     Used to understand YOLO Results objects and bounding box extraction.
+
+[2t] Ultralytics, /Boxes Class Reference/,
+     https://docs.ultralytics.com/reference/engine/results#ultralytics.engine.results.Boxes
+     Accessed: 11/22/2026.
+     Used to understand YOLO bounding box attributes, including cls, conf, xyxy, and xywh.
