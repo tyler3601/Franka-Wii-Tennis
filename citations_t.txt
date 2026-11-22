@@ -7,3 +7,10 @@
      https://docs.ultralytics.com/reference/engine/results#ultralytics.engine.results.Boxes
      Accessed: 11/22/2026.
      Used to understand YOLO bounding box attributes, including cls, conf, xyxy, and xywh.
+
+[3t] rcland12, "A list of all 80 YOLO classes and its index in JSON format," GitHub Gist, July 14, 2023.
+https://gist.github.com/rcland12/dc48e1963268ff98c8b2c4543e7a9be8
+
+[4t] OpenAI, GPT-6, ChatGPT conversation, November 22, 2026.
+Assistance with converting Ultralytics YOLO bounding-box tensors to Python
+coordinates using box.xyxy[0].tolist().
