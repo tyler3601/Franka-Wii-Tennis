@@ -1,5 +1,6 @@
 import rclpy
 from ultralytics import YOLO
+from wii_interfaces.msg import GameState
 from rclpy.node import Node
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge
@@ -37,7 +38,8 @@ class YoloNode(Node):
 
         self.model = YOLO(self.get_parameter("model").get_parameter_value().string_value)
         #self.create_subscription(Image, 'image', self.yolo_callback, 10)
-        self.pub = self.create_publisher(Image, 'new_image', 10)
+        self.image_pub = self.create_publisher(Image, 'new_image', 10)
+        self.game_state_pub = self.create_publisher(GameState,'/game_state',10)
 
     def video_callback(self):
         """"Read a frame fromt the video"""
@@ -59,25 +61,58 @@ class YoloNode(Node):
         # Run the model
         results = self.model(cv_image)
 
+        # Create empty message
+        game_state_msg = GameState()
+
         # Loop through bouding boxes
         # we only pass in one frame so we use results[0]
         print("new frame")
         for box in results[0].boxes:
-            self.object = box.cls
-            #print(self.object)
+            self.object = int(box.cls[0])
+            print(self.object)
             self.coord = box.xyxy
+            # BEGIN_CITATION [5t]
+            x1, y1, x2, y2 = box.xyxy[0].tolist()
+            # END_CITATION
+            #print(f" object class {self.object[0]}")
 
-            cx = (self.coord[0][0] + self.coord[0][2]) / 2
-            cy = (self.coord[0][1] + self.coord[0][3]) / 2
+            # Person 
+            if self.object == 0:
+                cx_player = (x1 + x2) / 2
+                cy_player = (y1 + y1) / 2
+                print(f"coords person: {cx_player},{cy_player}")
+                game_state_msg.player_x = cx_player 
+                game_state_msg.player_y = cy_player
 
-            print(f"coords: {cx},{cy}")
-            #print(f"coords: {self.coord}")
+            # Sports Ball
+            elif self.object == 32:
+                cx_ball = (x1 + x2) / 2
+                cy_ball = (y1 + y2) / 2
+                print(f"coords ball: {cx_ball},{cy_ball}")
+                game_state_msg.ball_x = cx_ball
+                game_state_msg.ball_y = cy_ball
 
+            # Tennis Racket
+            elif self.object == 38:
+                cx_racket = (x1 + x2) / 2
+                cy_racket = (y1 + y2) / 2
+                print(f"coords racket: {cx_racket},{cy_racket}")
+                game_state_msg.racket_x = cx_racket
+                game_state_msg.racket_y = cy_racket
+            
 
         frame = results[0].plot()
         new_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
+
+        '''
+        game_state_msg.baseline_x1 = cx_baseline_x1
+        game_state_msg.baseline_x1 = cx_baseline_x1
+        game_state_msg.baseline_x1 = cx_baseline_x1
+        game_state_msg.baseline_x1 = cx_baseline_x1
+        '''
         # publish
-        self.pub.publish(new_msg)
+        self.game_state_pub.publish(game_state_msg) 
+        self.image_pub.publish(new_msg)
 
 def main():
     rclpy.init()
