@@ -10,6 +10,7 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        ('share/' + package_name + "/launch", ['launch/camera.launch.xml']),
     ],
     package_data={'': ['py.typed']},
     install_requires=['setuptools'],
@@ -25,7 +26,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'yolo_node = wii.image_detection:main'
+            'yolo_node = wii.image_detection:main', 
+            'screen_projector = wii.screen_projector:main'
         ],
     },
 )
