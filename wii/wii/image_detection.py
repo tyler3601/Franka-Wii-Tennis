@@ -28,17 +28,17 @@ class YoloNode(Node):
         self.bridge = CvBridge()
         self.declare_parameter("model",value="yolo11n.pt")
 
-        input_path = "/home/tylermoran/Documents/Fall2026/ME_450_ES/tennis_data/singles_1.webm"
-        self.cap = cv2.VideoCapture(input_path)
-        if not self.cap.isOpened():
-            raise RuntimeError(f"Error: Could not open video file {input_path}")
+        # input_path = "/home/tylermoran/Documents/Fall2026/ME_450_ES/tennis_data/singles_1.webm"
+        # self.cap = cv2.VideoCapture(input_path)
+        # if not self.cap.isOpened():
+        #     raise RuntimeError(f"Error: Could not open video file {input_path}")
 
         #frequency = 1 / T 
-        self.timer = self.create_timer(1 /30.0, self.video_callback)
+        # self.timer = self.create_timer(1 /30.0, self.video_callback)
 
 
         self.model = YOLO(self.get_parameter("model").get_parameter_value().string_value)
-        #self.create_subscription(Image, 'image', self.yolo_callback, 10)
+        self.create_subscription(Image, 'image', self.yolo_callback, 10)
         self.image_pub = self.create_publisher(Image, 'new_image', 10)
         self.game_state_pub = self.create_publisher(GameState,'/game_state',10)
 

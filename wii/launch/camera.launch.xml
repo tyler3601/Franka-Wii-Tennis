@@ -6,4 +6,6 @@
   <node pkg="rqt_image_view" exec="rqt_image_view" name="rqt_image_view" output="screen"/>
 
   <node pkg="wii" exec="screen_projector" name="screen_projector" output="screen"/>
+
+  <node pkg="wii" exec="image_detection" name="image_detection" output="screen"/>
 </launch>

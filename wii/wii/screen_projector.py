@@ -35,9 +35,9 @@ class ScreenProjector(Node):
 
                 # BEGIN_CITATION: https://theailearner.com/tag/cv2-warpperspective/
                 input_pts = np.float32([[x1, y1], [x1, y2], [x2, y2], [x2, y1]])
-                output_pts = np.float32([[0, 0], [0, 720], [1280, 720], [1280, 0]])
+                output_pts = np.float32([[0, 0], [0, 1080], [1920, 1080], [1920, 0]])
                 M = cv2.getPerspectiveTransform(input_pts, output_pts)
-                out = cv2.warpPerspective(cv_image,M,(1280, 720),flags=cv2.INTER_LINEAR)
+                out = cv2.warpPerspective(cv_image,M,(1920, 1080),flags=cv2.INTER_LINEAR)
 
                 # END_CITATION
                 new_msg = self.bridge.cv2_to_imgmsg(out, encoding='bgr8')

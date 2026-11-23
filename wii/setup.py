@@ -26,7 +26,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'yolo_node = wii.image_detection:main', 
+            'image_detection = wii.image_detection:main', 
             'screen_projector = wii.screen_projector:main'
         ],
     },
