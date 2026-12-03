@@ -86,10 +86,10 @@ class YoloNode(Node):
 
         # Loop through bouding boxes
         # we only pass in one frame so we use results[0]
-        print("new frame")
+        # print("new frame")
         for box in results[0].boxes:
             self.object = int(box.cls[0])
-            print(self.object)
+            # print(self.object)
             self.coord = box.xyxy
             # BEGIN_CITATION [5t]
             x1, y1, x2, y2 = box.xyxy[0].tolist()
@@ -111,7 +111,7 @@ class YoloNode(Node):
             elif self.object == 32:
                 cx_ball = (x1 + x2) / 2
                 cy_ball = (y1 + y2) / 2
-                print(f"coords ball: {cx_ball},{cy_ball}")
+                # print(f"coords ball: {cx_ball},{cy_ball}")
                 game_state_msg.ball_x = cx_ball
                 game_state_msg.ball_y = cy_ball
                 game_state_msg.ball_detected = True
@@ -123,7 +123,7 @@ class YoloNode(Node):
                     closest_racket_y2 = y2
                     cx_racket = (x1 + x2) / 2
                     cy_racket = (y1 + y2) / 2
-                    print(f"coords racket: {cx_racket},{cy_racket}")
+                    # print(f"coords racket: {cx_racket},{cy_racket}")
                     game_state_msg.racket_x = cx_racket
                     game_state_msg.racket_y = cy_racket
                     racket_box = (int(x1), int(y1), int(x2), int(y2))
@@ -168,7 +168,7 @@ class YoloNode(Node):
                     if point[0] > right_most_point[0]:
                         right_most_point = point
 
-                print(f"Combined baseline: {left_most_point} -> {right_most_point}")
+                # print(f"Combined baseline: {left_most_point} -> {right_most_point}")
                 cx_baseline_x1 = left_most_point[0]
                 cx_baseline_y1 = left_most_point[1]
                 cx_baseline_x2 = right_most_point[0]

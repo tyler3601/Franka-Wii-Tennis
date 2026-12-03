@@ -1,6 +1,11 @@
 <launch>
   <node pkg="v4l2_camera" exec="v4l2_camera_node" name="v4l2_camera_node" output="screen">
     <param name="video_device" value="/dev/video6"/>
+    <param name="image_size" value="[1920, 1080]" />
+    <param name="exposure_time_absolute" value="166" />
+    <param name="gain" value="42" />
+    <param name="auto_exposure" value="1" />
+    
   </node>
 
   <node pkg="rqt_image_view" exec="rqt_image_view" name="rqt_image_view" output="screen"/>
