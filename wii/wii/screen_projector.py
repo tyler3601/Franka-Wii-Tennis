@@ -6,7 +6,7 @@ import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from cv_bridge import CvBridge
-from sensor_msgs.msg import Image
+from sensor_msgs.msg import Image, CompressedImage
 from ultralytics import YOLO
 
 class ScreenProjector(Node):
@@ -21,42 +21,74 @@ class ScreenProjector(Node):
 
     def receive_image(self, image):
         cv_image = self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8')
-        results = self.model.track(cv_image, verbose=False)
 
-        for box in results[0].boxes:
-            self.object = int(box.cls[0])
-            if self.object == 62 or self.object == 63:
-                # BEGIN_CITATION [5t]
-                x1, y1, x2, y2 = box.xyxy[0].tolist()   
-                # END_CITATION
+        gray = cv2.cvtColor(cv_image, cv2.COLOR_BGR2GRAY)
+        blurred = cv2.GaussianBlur(gray, (11, 11), 0)
+        edges = cv2.Canny(blurred, 50, 150)
 
-                # Top left corner: (x1, y1), bottom right corner: (x2, y2)
-                # Top right corner: (x2, y1), bottom left corner: (x1, y2)
+        contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
 
-                # BEGIN_CITATION: https://theailearner.com/tag/cv2-warpperspective/
-                input_pts = np.float32([[x1, y1], [x1, y2], [x2, y2], [x2, y1]])
-                output_pts = np.float32([[0, 0], [0, 1080], [1920, 1080], [1920, 0]])
-                M = cv2.getPerspectiveTransform(input_pts, output_pts)
-                out = cv2.warpPerspective(cv_image,M,(1920, 1080),flags=cv2.INTER_LINEAR)
+        contours = sorted(contours, key=cv2.contourArea, reverse=True)[:10]
 
-                gray_image = cv2.cvtColor(out, cv2.COLOR_BGR2GRAY)
-                corners = cv2.goodFeaturesToTrack(gray_image, 4, 0.05, 200, blockSize=7)
-                corners = np.int32(corners)
+        tv_screen = None
+        for c in contours:
+            peri = cv2.arcLength(c, True)
+            approx = cv2.approxPolyDP(c, 0.02 * peri, True)
+
+            if len(approx) == 4:
+                tv_screen = approx
+                break
+
+        if tv_screen is not None:
+            cv2.drawContours(cv_image, [tv_screen], -1, (0, 255, 0), 3)
+
+        msg = self.bridge.cv2_to_imgmsg(cv_image, encoding='bgr8')
+        self.debug_pub.publish(msg)
         
-                for i in corners:
-                    x, y = i.ravel()
-                    cv2.circle(cv_image, (x, y), 3, (0, 0, 255), -1) 
+        # # results = self.model.track(cv_image, verbose=False)
+
+
+        # frame_hsv = cv2.cvtColor(cv_image, cv2.COLOR_BGR2HSV)
+        # frame_threshold = cv2.inRange(frame_hsv, (0, 0, 0), (179, 255, 50))
+
+        # threshold_msg = self.bridge.cv2_to_imgmsg(frame_threshold)
+        # self.debug_pub.publish(threshold_msg)
+
+
+        # for box in results[0].boxes:
+        #     self.object = int(box.cls[0])
+        #     if self.object == 62 or self.object == 63:
+        #         # BEGIN_CITATION [5t]
+        #         x1, y1, x2, y2 = box.xyxy[0].tolist()   
+        #         # END_CITATION
+
+        #         # Top left corner: (x1, y1), bottom right corner: (x2, y2)
+        #         # Top right corner: (x2, y1), bottom left corner: (x1, y2)
+
+        #         # BEGIN_CITATION: https://theailearner.com/tag/cv2-warpperspective/
+        #         input_pts = np.float32([[x1, y1], [x1, y2], [x2, y2], [x2, y1]])
+        #         output_pts = np.float32([[0, 0], [0, 1080], [1920, 1080], [1920, 0]])
+        #         M = cv2.getPerspectiveTransform(input_pts, output_pts)
+        #         out = cv2.warpPerspective(cv_image,M,(1920, 1080),flags=cv2.INTER_LINEAR)
+
+        #         gray_image = cv2.cvtColor(out, cv2.COLOR_BGR2GRAY)
+        #         corners = cv2.goodFeaturesToTrack(gray_image, 4, 0.05, 200, blockSize=7)
+        #         corners = np.int32(corners)
         
-                new_msg = self.bridge.cv2_to_imgmsg(cv_image, encoding='bgr8')
-                self.debug_pub.publish(new_msg)
+        #         for i in corners:
+        #             x, y = i.ravel()
+        #             cv2.circle(cv_image, (x, y), 3, (0, 0, 255), -1) 
+        
+        #         new_msg = self.bridge.cv2_to_imgmsg(cv_image, encoding='bgr8')
+        #         self.debug_pub.publish(new_msg)
 
-                # END_CITATION
-                new_msg = self.bridge.cv2_to_imgmsg(out, encoding='bgr8')
-                self.pub.publish(new_msg)
+        #         # END_CITATION
+        #         new_msg = self.bridge.cv2_to_imgmsg(out, encoding='bgr8')
+        #         self.pub.publish(new_msg)
 
-        frame = results[0].plot()
-        new_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
-        self.bounding_pub.publish(new_msg)
+        # frame = results[0].plot()
+        # new_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
+        # self.bounding_pub.publish(new_msg)
 
         # cleaned_corners = []
 
