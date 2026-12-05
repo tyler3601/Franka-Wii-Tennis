@@ -22,6 +22,19 @@ class ScreenProjector(Node):
     def receive_image(self, image):
         cv_image = self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8')
 
+        # input_pts = np.float32([[50, 90], [50, 930], [1800, 930], [1800, 90]])
+        # output_pts = np.float32([[0, 0], [0, 1080], [1920, 1080], [1920, 0]])
+        # M = cv2.getPerspectiveTransform(input_pts, output_pts)
+        # out = cv2.warpPerspective(cv_image,M,(1920, 1080),flags=cv2.INTER_LINEAR)
+
+        # # END_CITATION
+        # new_msg = self.bridge.cv2_to_imgmsg(out, encoding='bgr8')
+        # self.pub.publish(new_msg)
+        results = self.model.track(cv_image, verbose=False)
+        frame = results[0].plot()
+        new_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
+        self.bounding_pub.publish(new_msg)
+
         gray = cv2.cvtColor(cv_image, cv2.COLOR_BGR2GRAY)
         blurred = cv2.GaussianBlur(gray, (11, 11), 0)
         edges = cv2.Canny(blurred, 50, 150)
@@ -45,7 +58,7 @@ class ScreenProjector(Node):
         msg = self.bridge.cv2_to_imgmsg(cv_image, encoding='bgr8')
         self.debug_pub.publish(msg)
         
-        # # results = self.model.track(cv_image, verbose=False)
+        # results = self.model.track(cv_image, verbose=False)
 
 
         # frame_hsv = cv2.cvtColor(cv_image, cv2.COLOR_BGR2HSV)
