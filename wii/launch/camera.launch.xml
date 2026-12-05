@@ -1,5 +1,5 @@
 <launch>
-  <node pkg="v4l2_camera" exec="v4l2_camera_node" name="v4l2_camera_node" output="screen">
+  <!-- <node pkg="v4l2_camera" exec="v4l2_camera_node" name="v4l2_camera_node" output="screen">
     <param name="video_device" value="/dev/video6"/>
     <param name="image_size" value="[1920, 1080]" />
     <param name="gain" value="42" />
@@ -11,13 +11,15 @@
     <param name="hue" value="0" />
     <param name="saturation" value="60" />
     <param name="fps" value="60" />
-  </node>
+  </node> -->
+
+  <include file="$(find-pkg-share realsense2_camera)/launch/rs_launch.py" />
 
   <node pkg="rqt_image_view" exec="rqt_image_view" name="rqt_image_view" output="screen"/>
 
   <node pkg="wii" exec="screen_projector" name="screen_projector" output="screen"/>
 
-  <node pkg="wii" exec="image_detection" name="image_detection" output="screen"/>
+  <node pkg="wii" exec="image_detection" name="image_detection"/>
 
   <!-- <node pkg="realsense2_camera" exec="realsense2_camera_node"/> -->
 </launch>
