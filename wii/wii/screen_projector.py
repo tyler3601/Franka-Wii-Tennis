@@ -30,10 +30,10 @@ class ScreenProjector(Node):
         # # END_CITATION
         # new_msg = self.bridge.cv2_to_imgmsg(out, encoding='bgr8')
         # self.pub.publish(new_msg)
-        results = self.model.track(cv_image, verbose=False)
-        frame = results[0].plot()
-        new_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
-        self.bounding_pub.publish(new_msg)
+        # results = self.model.track(cv_image, verbose=False)
+        # frame = results[0].plot()
+        # new_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
+        # self.bounding_pub.publish(new_msg)
 
         gray = cv2.cvtColor(cv_image, cv2.COLOR_BGR2GRAY)
         blurred = cv2.GaussianBlur(gray, (11, 11), 0)
