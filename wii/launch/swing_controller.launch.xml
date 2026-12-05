@@ -1,0 +1,8 @@
+<launch>
+  <arg name="demo" default="true"/>
+  <include file="$(find-pkg-share franka_fer_moveit_config)/launch/demo.launch.py" if="$(var demo)"/>
+  <include file="$(find-pkg-share franka_fer_moveit_config)/launch/moveit_rviz.launch.py" unless="$(var demo)">
+    <arg name="robot_ip" value="panda.robot"/>
+  </include>
+  <node pkg="wii" exec="swing_controller" name="swing_controller" output="screen"/>
+</launch>
