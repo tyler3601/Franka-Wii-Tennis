@@ -13,7 +13,15 @@
     <param name="fps" value="60" />
   </node> -->
 
-  <include file="$(find-pkg-share realsense2_camera)/launch/rs_launch.py" />
+  <include file="$(find-pkg-share realsense2_camera)/launch/rs_launch.py">
+
+  <arg name="rgb_camera.color_profile" value="1920x1080x30" />
+  <arg name="rgb_camera.sharpness" value="100" />
+  <arg name="rgb_camera.auto_exposure" value="false" />
+  <arg name="rgb_camera.exposure" value="200" />
+  <arg name="rgb_camera.contrast" value="50" />
+
+  </include>
 
   <node pkg="rqt_image_view" exec="rqt_image_view" name="rqt_image_view" output="screen"/>
 

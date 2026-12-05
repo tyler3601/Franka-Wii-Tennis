@@ -12,7 +12,7 @@ class ScreenProjector(Node):
     def __init__(self):
         super().__init__("screen_projector")
         self.bridge = CvBridge()
-        self.create_subscription(Image, '/image_raw', self.receive_image, 10)
+        self.create_subscription(Image, '/camera/camera/color/image_raw', self.receive_image, 10)
         self.pub = self.create_publisher(Image, '/image', 10)
         self.bounding_pub = self.create_publisher(Image, '/bounding_boxes', 10)
         self.debug_pub = self.create_publisher(Image, '/debug', 10)
