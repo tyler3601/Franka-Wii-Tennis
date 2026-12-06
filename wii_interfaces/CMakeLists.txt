@@ -25,5 +25,8 @@ if(BUILD_TESTING)
 endif()
 
 # Tell build system to process our custom GameState message
-rosidl_generate_interfaces(${PROJECT_NAME} "msg/GameState.msg")
+rosidl_generate_interfaces(${PROJECT_NAME}
+  "msg/GameState.msg"
+  "msg/SwingType.msg"
+)
 ament_package()
