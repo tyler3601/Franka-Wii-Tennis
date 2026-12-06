@@ -12,6 +12,8 @@ setup(
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + "/launch", ['launch/camera.launch.xml',
                                                'launch/swing_controller.launch.xml']),
+        ('share/' + package_name + '/resources',
+        ['resources/replay_template.png']),
     ],
     package_data={'': ['py.typed']},
     install_requires=['setuptools'],
