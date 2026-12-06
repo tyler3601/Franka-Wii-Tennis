@@ -17,9 +17,9 @@
 
   <arg name="rgb_camera.color_profile" value="1920x1080x30" />
   <arg name="rgb_camera.sharpness" value="100" />
-  <arg name="rgb_camera.auto_exposure" value="false" />
-  <arg name="rgb_camera.exposure" value="200" />
-  <arg name="rgb_camera.contrast" value="50" />
+  <arg name="rgb_camera.enable_auto_exposure" value="false" />
+  <!-- <arg name="rgb_camera.exposure" value="200" /> -->
+  <!-- <arg name="rgb_camera.contrast" value="50" /> -->
 
   </include>
 
@@ -27,7 +27,5 @@
 
   <node pkg="wii" exec="screen_projector" name="screen_projector" output="screen"/>
 
-  <node pkg="wii" exec="image_detection" name="image_detection"/>
-
-  <!-- <node pkg="realsense2_camera" exec="realsense2_camera_node"/> -->
+  <node pkg="wii" exec="image_detection" name="image_detection" output="screen"/>
 </launch>

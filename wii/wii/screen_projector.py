@@ -15,10 +15,12 @@ class ScreenProjector(Node):
         self.bridge = CvBridge()
         self.create_subscription(Image, '/camera/camera/color/image_raw', self.receive_image, 10)
         self.pub = self.create_publisher(Image, '/image', 10)
-        self.bounding_pub = self.create_publisher(Image, '/bounding_boxes', 10)
+        self.compressed_pub = self.create_publisher(CompressedImage, '/image/compressed', 10)
+        self.bounding_pub = self.create_publisher(CompressedImage, '/bounding_boxes/compressed', 10)
         self.debug_pub = self.create_publisher(Image, '/debug', 10)
         self.model = YOLO("yolo11m.pt")
         self.saved_contours = None
+        self.model = YOLO("yolo11n.pt")
 
     def receive_image(self, image):
         cv_image = self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8')
@@ -34,6 +36,10 @@ class ScreenProjector(Node):
         # results = self.model.track(cv_image, verbose=False)
         # frame = results[0].plot()
         # new_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
+        # self.bounding_pub.publish(new_msg)
+        # results = self.model(cv_image, verbose=False)
+        # frame = results[0].plot()
+        # new_msg = self.bridge.cv2_to_compressed_imgmsg(frame)
         # self.bounding_pub.publish(new_msg)
 
         if self.saved_contours is None:
@@ -99,6 +105,14 @@ class ScreenProjector(Node):
             out = cv2.warpPerspective(cv_image,M,(1920, 1080),flags=cv2.INTER_LINEAR)
             new_msg = self.bridge.cv2_to_imgmsg(out, encoding='bgr8')
             self.pub.publish(new_msg)
+            compressed_msg = self.bridge.cv2_to_compressed_imgmsg(out)
+            self.compressed_pub.publish(compressed_msg)
+
+            # TEST: ULTRALYTICS
+            # results = self.model.track(out, verbose=False)
+            # frame = results[0].plot()
+            # new_msg = self.bridge.cv2_to_compressed_imgmsg(frame)
+            # self.bounding_pub.publish(new_msg)
 
             # Publish the better version of the image
         

@@ -6,6 +6,9 @@ from sensor_msgs.msg import Image
 from cv_bridge import CvBridge
 import cv2      
 import numpy as np
+from ament_index_python.packages import get_package_share_directory
+from pathlib import Path
+import time 
 
 
 class YoloNode(Node):
@@ -38,12 +41,17 @@ class YoloNode(Node):
 
 
         self.model = YOLO(self.get_parameter("model").get_parameter_value().string_value)
-        self.create_subscription(Image, 'image', self.yolo_callback, 10)
+        self.create_subscription(Image, 'image', self.yolo_callback, 1)
         self.image_pub = self.create_publisher(Image, 'new_image', 10)
         self.game_state_pub = self.create_publisher(GameState,'/game_state',10)
 
+        template_path = Path(get_package_share_directory("wii")) / "resources" / "replay_template.png"
+        self.template = cv2.imread(str(template_path), 0)
+        if self.template is None:
+            raise RuntimeError("Could not load replay template")
+
     def video_callback(self):
-        """"Read a frame fromt the video"""
+        """"Read a frame from the video"""
         success, frame = self.cap.read()
         if not success:
             self.timer.cancel()
@@ -65,18 +73,58 @@ class YoloNode(Node):
         crop_row_start = int(height * 0.6) 
         bottom_image = cv_image[crop_row_start:, :].copy()
         # create white mask (for baseline)
-        white_mask = cv2.inRange(bottom_image, (200,200,200), (255,255,255))
+        #white_mask = cv2.inRange(bottom_image, (200,200,200), (255,255,255))
         # detect white lines
-        lines = cv2.HoughLinesP(white_mask,rho=1,theta=np.pi/180,threshold = 40,minLineLength=150, maxLineGap =30)
+        # = time.perf_counter()
+        #lines = cv2.HoughLinesP(white_mask,rho=1,theta=np.pi/180,threshold = 40,minLineLength=150, maxLineGap =30)
+        #end = time.perf_counter()
+        #self.get_logger().info(f" Create lines time: {(end - start) * 1000:.2f} ms")
+
+
+        ###### REPLAY DETECTION ########
+        replay_crop_start = int(height * 0.8)
+        replay_crop_end = int(width * 0.35)
+
+        replay_image = cv_image[
+            replay_crop_start:, :replay_crop_end
+        ]
+        img_gray = cv2.cvtColor(replay_image, cv2.COLOR_BGR2GRAY)
+        start = time.perf_counter()
+        res = cv2.matchTemplate(
+            img_gray,
+            self.template,
+            cv2.TM_CCOEFF_NORMED
+        )
+        end = time.perf_counter()
+        self.get_logger().info(
+            f"Template matching time: {(end - start) * 1000:.2f} ms"
+        )
+        threshold = 0.8
+        _, max_val, _, max_loc = cv2.minMaxLoc(res)
+        self.get_logger().info(f"Replay score: {max_val:.3f}")
+        if max_val >= threshold:
+            print(f"Replay detected! Location: {max_loc}")
+        ####### REPLAY DETECTION ########
+
 
         # Only look at bottom 30%  of image ( use this for racket and player, not ball)
         crop_region_start = int(height * 0.7)
 
         # Run the model
-        results = self.model(cv_image)
+        #results = self.model(cv_image, verbose=False)
+        results = self.model(cv_image, device=0, verbose=False, classes = [0,32,38])
+        self.get_logger().info(f"YOLO speed: {results[0].speed}")
+        self.get_logger().info(f"YOLO device: {self.model.device}")
+        self.get_logger().info(f"Inference device: {self.model.predictor.device}"
+)
 
         # Create empty messageint
         game_state_msg = GameState()
+
+        if max_val >= threshold:
+            game_state_msg.replay_detected = True
+        else:
+            game_state_msg.replay_detected = False
 
         player_box = None
         racket_box = None
@@ -128,11 +176,26 @@ class YoloNode(Node):
                     game_state_msg.racket_y = cy_racket
                     racket_box = (int(x1), int(y1), int(x2), int(y2))
             
-        #frame = results[0].plot()
+        
+        # DRAW REPLAY TEMPLATE MATCH
         frame = cv_image.copy()
+        if max_val >= threshold:
+            w, h = self.template.shape[::-1]
+            # these are top left coordintes of best match 
+            x, y = max_loc
+            # Convert cropped coordinates to full image coordinates
+            y = y + crop_row_start
+            cv2.rectangle(
+                frame,
+                (x, y),
+                (x + w, y + h),
+                (0, 255, 255),
+                3
+            )
 
         horizontal_lines = []
-        
+
+        '''
         if lines is not None:
 
             #draw lines
@@ -185,17 +248,21 @@ class YoloNode(Node):
                     (0, 0, 255),
                     3
                 )
-        
+
+
+        '''
 
         #Draw
         if player_box is not None:
             x1, y1, x2, y2 = player_box
             cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 3)
+
         if racket_box is not None:
             cv2.rectangle(frame, racket_box[:2], racket_box[2:], (255, 0, 0), 3)
 
         if ball_box is not None:
             cv2.rectangle(frame, ball_box[:2], ball_box[2:], (0, 255, 255), 3)
+
 
         #convert to Ros msg
         new_msg = self.bridge.cv2_to_imgmsg(frame, encoding='bgr8')
