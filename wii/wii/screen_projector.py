@@ -7,6 +7,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from cv_bridge import CvBridge
 from sensor_msgs.msg import Image, CompressedImage
+from ultralytics import YOLO
 
 class ScreenProjector(Node):
     def __init__(self):
@@ -16,6 +17,7 @@ class ScreenProjector(Node):
         self.pub = self.create_publisher(Image, '/image', 10)
         self.bounding_pub = self.create_publisher(Image, '/bounding_boxes', 10)
         self.debug_pub = self.create_publisher(Image, '/debug', 10)
+        self.model = YOLO("yolo11m.pt")
         self.saved_contours = None
 
     def receive_image(self, image):
