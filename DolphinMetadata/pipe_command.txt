@@ -1,0 +1,2 @@
+Run this to input commands:
+subprocess.run('echo "PRESS A" > ~/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu/Pipes/pipe1', shell=True)
