@@ -1,10 +1,11 @@
 <launch>
-  <arg name="demo" default="true"/>
+  <arg name="demo" default="false"/>
   <arg name="velocity_scaling" default="0.8"/>
   <arg name="acceleration_scaling" default="0.8"/>
 
   <set_parameter name="robot_description_planning.default_veocity_scaling_factor" value="$(var velocity_scaling)"/>
   <set_parameter name="robot_description_planning.default_acceleration_scaling_factor" value="$(var acceleration_scaling)"/>
+  <include file="$(find-pkg-share franka_fer_moveit_config)/launch/demo.launch.py" if="$(var demo)"/>
   <include file="$(find-pkg-share franka_fer_moveit_config)/launch/moveit_rviz.launch.py" unless="$(var demo)">
     <arg name="robot_ip" value="panda.robot"/>
   </include>

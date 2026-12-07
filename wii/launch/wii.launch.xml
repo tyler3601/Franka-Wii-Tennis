@@ -1,0 +1,13 @@
+<launch>
+  <include file="$(find-pkg-share wii)/launch/camera.launch.xml">
+
+  </include>
+
+  <include file="$(find-pkg-share wii)/launch/swing_controller.launch.xml">
+
+  </include>
+
+  <node pkg="wii" exec="swing_logic">
+
+  </node>
+</launch>

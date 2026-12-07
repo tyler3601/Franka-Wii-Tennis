@@ -11,9 +11,10 @@ setup(
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + "/launch", ['launch/camera.launch.xml',
-                                               'launch/swing_controller.launch.xml']),
+                                               'launch/swing_controller.launch.xml',
+                                               'launch/wii.launch.xml']),
         ('share/' + package_name + '/resources',
-        ['resources/replay_template.png']),
+        ['resources/replay_template.png', 'resources/server_template.png']),
     ],
     package_data={'': ['py.typed']},
     install_requires=['setuptools'],
@@ -32,6 +33,9 @@ setup(
             'image_detection = wii.image_detection:main', 
             'screen_projector = wii.screen_projector:main',
             'swing_controller = wii.swing_controller:main',
+            'test_publisher = wii.test_publisher:main',
+            'swing_logic = wii.swing_logic:main',
+            
         ],
     },
 )
