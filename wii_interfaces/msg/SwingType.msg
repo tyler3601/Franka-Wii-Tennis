@@ -6,5 +6,3 @@ uint8 direction
 uint8 hand
 # power level, 0.0 to 1.0
 float32 power
-# forehand, backhand (0, 1)
-uint8 hand
