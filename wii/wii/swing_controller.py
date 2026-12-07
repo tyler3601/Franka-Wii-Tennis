@@ -21,7 +21,7 @@ class SwingController(Node):
         self._l2h_backhand = self.create_service(Empty, 'l2h_backhand', self.l2h_backhand_callback)
         self._h2l_forehand = self.create_service(Empty, 'h2l_forehand', self.h2l_forehand_callback)
         self._h2l_backhand = self.create_service(Empty, 'h2l_backhand', self.h2l_backhand_callback)
-        self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 10)
+        self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 0)
 
     async def return_to_ready(self, power=0.8):
         self.get_logger().info("Returning to ready position")

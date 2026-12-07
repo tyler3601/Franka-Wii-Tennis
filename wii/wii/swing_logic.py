@@ -47,7 +47,7 @@ class SwingLogic(Node):
         # )
         # distacne from ball to back player
         dist2 = math.dist(ball, back_player)
-        if dist2 < 250 and self.swing_flag:
+        if dist2 < 500 and self.swing_flag and (back_player[0] != 0 or back_player[1] != 0):
             # backhand
             if ball[0] < back_player[0]:
                 swing.hand = 1
@@ -56,7 +56,6 @@ class SwingLogic(Node):
             else:
                 swing.hand = 0
                 self.swing_pub.publish(swing)
-            self.swing_flag = False
 
 
 def main(args=None):

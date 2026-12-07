@@ -1,5 +1,5 @@
 <launch>
-  <arg name="demo" default="true"/>
+  <arg name="demo" default="false"/>
   <arg name="velocity_scaling" default="0.8"/>
   <arg name="acceleration_scaling" default="0.8"/>
 
