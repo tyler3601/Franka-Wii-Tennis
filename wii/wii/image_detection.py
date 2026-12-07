@@ -133,7 +133,7 @@ class YoloNode(Node):
         _, max_val_replay, _, max_loc_replay = cv2.minMaxLoc(res_replay)
         #_, max_val_server, _, max_loc_server = cv2.minMaxLoc(res_server)
 
-        self.get_logger().info(f"Replay score: {max_val_replay:.3f}")
+        # self.get_logger().info(f"Replay score: {max_val_replay:.3f}")
         if max_val_replay>= threshold:
             print(f"Replay detected! Location: {max_loc_replay}")
         

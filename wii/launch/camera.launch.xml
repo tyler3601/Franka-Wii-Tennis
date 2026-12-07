@@ -1,27 +1,30 @@
 <launch>
-  <!-- <node pkg="v4l2_camera" exec="v4l2_camera_node" name="v4l2_camera_node" output="screen">
+  <node pkg="v4l2_camera" exec="v4l2_camera_node" name="v4l2_camera_node" output="screen">
     <param name="video_device" value="/dev/video6"/>
     <param name="image_size" value="[1920, 1080]" />
-    <param name="gain" value="42" />
+    <param name="gain" value="16" />
     <param name="auto_exposure" value="1" />
     <param name="brightness" value="-25" />
     <param name="sharpness" value="100" />
     <param name="contrast" value="50" />
     <param name="gamma" value="300" />
     <param name="hue" value="0" />
-    <param name="saturation" value="60" />
-    <param name="fps" value="60" />
-  </node> -->
+    <param name="saturation" value="64" />
+    <param name="fps" value="30" />
+    <param name="white_balance_automatic" value="false" />
+    <param name="backlight_compensation" value="0" />
+  </node>
 
-  <include file="$(find-pkg-share realsense2_camera)/launch/rs_launch.py">
+  <!-- <include file="$(find-pkg-share realsense2_camera)/launch/rs_launch.py">
 
   <arg name="rgb_camera.color_profile" value="1920x1080x30" />
   <arg name="rgb_camera.sharpness" value="100" />
   <arg name="rgb_camera.enable_auto_exposure" value="false" />
-  <!-- <arg name="rgb_camera.exposure" value="200" /> -->
-  <!-- <arg name="rgb_camera.contrast" value="50" /> -->
+  <arg name="rgb_camera.exposure" value="200" />
+  <arg name="rgb_camera.contrast" value="50" />
 
-  </include>
+  </include> -->
+  
 
   <node pkg="rqt_image_view" exec="rqt_image_view" name="rqt_image_view" output="screen"/>
 
