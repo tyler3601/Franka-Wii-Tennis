@@ -48,11 +48,12 @@ class SwingLogic(Node):
         # )
         # distance from ball to back player
         dist2 = math.dist(ball, back_player)
-        # Check condition twice in a row
 
-        if dist2 < 300 and self.swing_flag and (back_player[0] != 0 or back_player[1] != 0) and self.swing_flag == True:
+        if ball == (0, 0):
             self.frame_count += 1
-            if self.frame_count == 2:
+
+        if ball != (0, 0) and back_player != (0, 0):
+            if dist2 < 550 and self.swing_flag and (back_player[0] != 0 or back_player[1] != 0) and self.swing_flag == True:
                 self.get_logger().info("Executing swing! Distance: " + str(dist2))
                 # backhand
                 if ball[0] < back_player[0]:
@@ -63,15 +64,14 @@ class SwingLogic(Node):
                     swing.hand = 0
                     self.swing_pub.publish(swing)
                 self.swing_flag = False
-                self.frame_count = 0
-
-        # Check to see if dist2 > 800 two frames in a row
-        if self.swing_flag == False and dist2 > 800:
-            self.frame_count += 1
-            if self.frame_count == 2:
+            
+            if self.swing_flag == False and dist2 > 550:
                 self.get_logger().info("Can now execute again! Distance: " + str(dist2))
                 self.swing_flag = True
-                self.frame_count = 0
+
+        if self.frame_count == 150: # Soft lock prevention
+            self.swing_flag = True
+            self.frame_count = 0
 
 
 def main(args=None):

@@ -9,7 +9,8 @@ import numpy as np
 from ament_index_python.packages import get_package_share_directory
 from pathlib import Path
 import time 
-import csv 
+import csv
+import math
 
 
 class YoloNode(Node):
@@ -184,6 +185,7 @@ class YoloNode(Node):
         player_coords = (None,None)
         racket_coords = (None,None)
         ball_coords = (None,None)
+
         for box in results[0].boxes:
             self.object = int(box.cls[0])
             # print(self.object)
@@ -227,7 +229,6 @@ class YoloNode(Node):
             #         game_state_msg.back_racket_y = cy_racket
             #         racket_box = (int(x1), int(y1), int(x2), int(y2))
             #         racket_coords = (cx_racket, cy_racket)
-            
         
         # DRAW REPLAY TEMPLATE MATCH
         #frame = cv_image.copy()
@@ -333,7 +334,6 @@ class YoloNode(Node):
 
         if ball_box is not None:
             cv2.rectangle(cv_image, ball_box[:2], ball_box[2:], (0, 255, 255), 3)
-
 
         #convert to Ros msg
         new_msg = self.bridge.cv2_to_imgmsg(cv_image, encoding='bgr8')
