@@ -55,14 +55,14 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'reset_dist',
-            value=800,
+            value=450,
             descriptor=ParameterDescriptor(
                 description='Minimum distance ball must be after a swing to be ready to swing again'
             ),
         )
         self.declare_parameter(
             'swing_dist',
-            value=300,
+            value=450,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
@@ -102,8 +102,8 @@ class SwingLogic(Node):
             self.frame_count += 1
 
         if ball != (0, 0) and back_player != (0, 0) and not game_state.replay_detected:
+            self.get_logger().info(str(dist3) + str(", ") + str(self.swing_flag))
             if dist3 < self.get_parameter('swing_dist').value and self.swing_flag and (back_player[0] != 0 or back_player[1] != 0):
-                self.get_logger().info("Executing swing! Distance: " + str(dist2))
                 # backhand
                 if ball[0] < back_player[0]:
                     swing.hand = 1
@@ -115,7 +115,7 @@ class SwingLogic(Node):
                 self.swing_flag = False
             
             if self.swing_flag == False and dist2 > self.get_parameter("reset_dist").value:
-                self.get_logger().info("Can now execute again! Distance: " + str(dist2))
+                self.swing_flag = True
                 self.frame_count = 0
 
         if self.frame_count == 150: # Soft lock prevention
