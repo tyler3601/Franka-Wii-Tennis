@@ -165,6 +165,8 @@ class YoloNode(Node):
             game_state_msg.replay_detected = False
             replay_bool = "False"
 
+        game_state_msg.server_detected = False
+
         # if max_val_server >= threshold:
         #     game_state_msg.server_detected = True
         #     server_bool = "True"

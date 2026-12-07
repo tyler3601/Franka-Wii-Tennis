@@ -55,14 +55,14 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'reset_dist',
-            value=450,
+            value=500,
             descriptor=ParameterDescriptor(
                 description='Minimum distance ball must be after a swing to be ready to swing again'
             ),
         )
         self.declare_parameter(
             'swing_dist',
-            value=450,
+            value=500,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
@@ -101,9 +101,10 @@ class SwingLogic(Node):
         if ball == (0, 0):
             self.frame_count += 1
 
+        self.get_logger().info(str(dist2))
+        
         if ball != (0, 0) and back_player != (0, 0) and not game_state.replay_detected:
-            self.get_logger().info(str(dist3) + str(", ") + str(self.swing_flag))
-            if dist3 < self.get_parameter('swing_dist').value and self.swing_flag and (back_player[0] != 0 or back_player[1] != 0):
+            if dist2 < self.get_parameter('swing_dist').value and self.swing_flag and (back_player[0] != 0 or back_player[1] != 0):
                 # backhand
                 if ball[0] < back_player[0]:
                     swing.hand = 1
