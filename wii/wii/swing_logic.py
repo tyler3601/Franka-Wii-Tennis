@@ -71,7 +71,8 @@ class SwingLogic(Node):
     def receive_state(self, game_state):
         """Read game_state frame"""
         swing = SwingType()
-        swing.timing, swing.direction = 1, 0  # swing on-time, low to high
+        swing.timing, swing.direction = 1, 1  # swing on-time, low to high
+        swing.power = 1.0
         ball = (game_state.ball_x, game_state.ball_y)
         back_player = (game_state.back_player_x, game_state.back_player_y)
         # front_player = (game_state.front_player_x, game_state.front_player_y)
@@ -101,7 +102,6 @@ class SwingLogic(Node):
         if ball == (0, 0):
             self.frame_count += 1
 
-        self.get_logger().info(str(dist2))
         
         if ball != (0, 0) and back_player != (0, 0) and not game_state.replay_detected:
             if dist2 < self.get_parameter('swing_dist').value and self.swing_flag and (back_player[0] != 0 or back_player[1] != 0):

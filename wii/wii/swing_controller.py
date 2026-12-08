@@ -1,4 +1,5 @@
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import String
 from sensor_msgs.msg import JointState
@@ -16,7 +17,7 @@ class SwingController(Node):
 
         self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 0)
 
-    async def return_to_ready(self, power=0.8):
+    async def return_to_ready(self, power):
         self.get_logger().info("Returning to ready position")
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_joint1', 'fer_joint2', 'fer_joint3','fer_joint4',
@@ -27,7 +28,7 @@ class SwingController(Node):
             goal_joint_state, execute=True, group='fer_arm', scaling_factor=power
         )
 
-    async def swing(self, timing, direction, power, hand):
+    async def swing(self, timing, direction, hand, power):
         if direction == 0:  # Low to High
             joint4 = -2.0071319490192345
             joint5 = 0.523599
@@ -61,11 +62,11 @@ class SwingController(Node):
         await self.mpi.motion_planning.plan_start_to_end(
             goal_joint_state, execute=True, group='fer_arm', scaling_factor=power
         )
-        await self.return_to_ready()
+        await self.return_to_ready(power)
     
     async def receive_command(self, msg):
         self.get_logger().info("Received swing command")
-        await self.swing(msg.timing, msg.direction, msg.power, msg.hand)
+        await self.swing(msg.timing, msg.direction, msg.hand, msg.power)
 
 def main(args=None):
     try:
