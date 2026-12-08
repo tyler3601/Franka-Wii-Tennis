@@ -67,6 +67,8 @@ class SwingLogic(Node):
                 description='Ball distance threshold to swing'
             ),
         )
+        
+        self.previous_5_frames = []
 
     def receive_state(self, game_state):
         """Read game_state frame"""
@@ -104,7 +106,7 @@ class SwingLogic(Node):
 
         
         if ball != (0, 0) and back_player != (0, 0) and not game_state.replay_detected:
-            if dist2 < self.get_parameter('swing_dist').value and self.swing_flag and (back_player[0] != 0 or back_player[1] != 0):
+            if dist2 < self.get_parameter('swing_dist').value and self.swing_flag:
                 # backhand
                 if ball[0] < back_player[0]:
                     swing.hand = 1
