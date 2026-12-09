@@ -1,6 +1,7 @@
 import subprocess
 import sys
 import time
+import math
 from collections import deque
 from enum import Enum, auto
 
@@ -117,8 +118,7 @@ class SwingLogic(Node):
         # dist1 = math.dist(ball, back_player)
 
         # distance from ball to back player
-        # dist2 = math.dist(ball, back_player)
-        ydist = abs(ball[1] - back_player[1])
+        dist2 = math.dist(ball, back_player)
 
         if ball != (0, 0):  # If the ball is detected, then store it's current location
             if len(self.prev_balls) < 5:
@@ -130,7 +130,7 @@ class SwingLogic(Node):
             self.missing_count += 1
 
         if ball != (0, 0) and back_player != (0, 0) and not game_state.replay_detected:
-            if ydist < self.get_parameter('swing_dist').value and self.swing_flag:
+            if dist2 < self.get_parameter('swing_dist').value and self.swing_flag:
                 # Check if we have a long enough history of frames
                 if len(self.prev_balls) == 5:
                     slope, intercept = np.polyfit(
@@ -163,7 +163,7 @@ class SwingLogic(Node):
 
             if (
                 self.swing_flag == False
-                and ydist > self.get_parameter('reset_dist').value
+                and dist2 > self.get_parameter('reset_dist').value
             ):
                 self.swing_flag = True
                 self.missing_count = 0
