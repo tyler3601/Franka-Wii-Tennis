@@ -1,10 +1,10 @@
 import rclpy
-from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import String
 from sensor_msgs.msg import JointState
 from std_srvs.srv import Empty
 from wii_interfaces.msg import SwingType
+from rclpy.executors import ExternalShutdownException
 
 from motion_planning.motion_planning_interface import MotionPlanningInterface
 
@@ -12,53 +12,66 @@ class SwingController(Node):
     def __init__(self):
         super().__init__("swing_controller")
         self.mpi = MotionPlanningInterface(self)
+
+        self.joint1_rest = 0.0
+        self.joint2_rest = -0.7853981633974483
+        self.joint3_rest = 0.0
+        self.joint4_rest = -2.356194490192345
+        self.joint5_rest = 0.0
+        self.joint6_rest = 1.5707963267948966
+        self.joint7_rest = 0.7853981633974483
+
         # Constants
         self.scaling_factor = self.declare_parameter("scaling_factor", 0.9).value
 
         self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 0)
 
-    async def return_to_ready(self, power):
+    async def return_to_ready(self, power=1.0):
         self.get_logger().info("Returning to ready position")
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_joint1', 'fer_joint2', 'fer_joint3','fer_joint4',
                                  'fer_joint5', 'fer_joint6', 'fer_joint7']
-        goal_joint_state.position = [0.0, -0.7853981633974483, 0.0, -2.356194490192345,
-                                     0.0, 1.5707963267948966, 0.7853981633974483]
+        #goal_joint_state.position = [0.0, -0.7853981633974483, 0.0, -2.356194490192345,
+        #                             0.0, 1.5707963267948966, 0.7853981633974483]
+        goal_joint_state.position = [self.joint1_rest, self.joint2_rest, self.joint3_rest, self.joint4_rest,
+                                     self.joint5_rest, self.joint6_rest, self.joint7_rest]
         await self.mpi.motion_planning.plan_start_to_end(
             goal_joint_state, execute=True, group='fer_arm', scaling_factor=power
         )
 
-    async def swing(self, timing, direction, hand, power):
-        if direction == 0:  # Low to High
-            joint4 = -2.0071319490192345
-            joint5 = 0.523599
-            direction_text = "Low to High"
-        elif direction == 2:  # High to Low
-            joint4 = -2.70526
-            joint5 = 0.523599
-            direction_text = "High to Low"
-        else: # Flat
-            joint4 = -2.356194490192345
-            joint5 = 0.0
-            direction_text = "Flat"
-
+    async def swing(self, timing, direction, hand, power=1.0):
         # Forehand
         if hand == 0:
             joint1 = 0.7853981633974483
-            joint7 = 0.0
+            joint2 = -0.523
+            joint3 = 0.523
+            joint4 = -2.181
+            joint5 = 1.2273
+            joint6 = 1.2273
+            joint7 = -0.523
             hand_text = "Forehand"
         # Backhand
         else:
             joint1 = -0.7853981633974483
-            joint5 = joint5 * -1
-            joint7 = 1.5708
+            joint2 = -0.523
+            joint3 = -0.523
+            joint4 = -2.181
+            joint5 = -1.2273
+            joint6 = 1.2273
+            joint7 = 2.09
             hand_text = "Backhand"
+        if direction == 0:  # Low to High
+            joint4 = -1.5707963267948966
+            direction_text = "Low to High"
+        elif direction == 2:  # High to Low
+            joint4 = -2.5307
+            direction_text = "High to Low"
         
         self.get_logger().info(f"Executing {hand_text} swing with {direction_text} direction and power {power}")
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_joint1', 'fer_joint2', 'fer_joint3','fer_joint4',
                                  'fer_joint5', 'fer_joint6', 'fer_joint7']
-        goal_joint_state.position = [joint1, -0.7853981633974483, 0.0, joint4, joint5, 1.5707963267948966, joint7]
+        goal_joint_state.position = [joint1, joint2, joint3, joint4, joint5, joint6, joint7]
         await self.mpi.motion_planning.plan_start_to_end(
             goal_joint_state, execute=True, group='fer_arm', scaling_factor=power
         )
