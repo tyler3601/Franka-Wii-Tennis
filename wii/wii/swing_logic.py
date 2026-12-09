@@ -90,18 +90,38 @@ class SwingLogic(Node):
                 description='Ball distance threshold to swing'
             ),
         )
+        self.declare_parameter(
+            'min_threshold',
+            value=200,
+            descriptor=ParameterDescriptor(description='Minimum threshold'),
+        )
+        self.declare_parameter(
+            'max_threshold',
+            value=500,
+            descriptor=ParameterDescriptor(description='Maximum threshold'),
+        )
+        self.declare_paremeter(
+            'max_velocity',
+            value=75,
+            decriptor=ParameterDescriptor(
+                description='maximum y velocity for dynamic swing threshold distance'
+            ),
+        )
 
     def press_a(self):
         """Presses the 'A' button in the Dolphin Emulator"""
         subprocess.run(
-            f'echo "PRESS A" > {self.get_parameter("dolphin_path").get_parameter_value().string_value}',
+            f'echo "PRESS A" > {self.get_parameter("dolphin_path").value}',
             shell=True,
         )
         time.sleep(0.01)
         subprocess.run(
-            f'echo "RELEASE A" > {self.get_parameter("dolphin_path").get_parameter_value().string_value}',
+            f'echo "RELEASE A" > {self.get_parameter("dolphin_path").value}',
             shell=True,
         )
+
+    def lerp(self, a, b, t):
+        return a + t * (b - a)
 
     def receive_state(self, game_state):
         """Read game_state frame and decides what actions to make"""
@@ -149,7 +169,11 @@ class SwingLogic(Node):
         # Euclidean distance from ball to back player in screen pixels
         dist2 = math.dist(ball, back_player)
 
-        threshold = self.get_parameter('swing_dist').value
+        threshold = self.lerp(
+            self.get_parameter('min_threshold'),
+            self.get_parameter('max_threshold'),
+            self.ball_vel[1] / self.get_parameter('max_velocity').value,
+        )
 
         if dist2 < threshold and self.swing_flag:
             # Check if we have a long enough history of frames
