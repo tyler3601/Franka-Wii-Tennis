@@ -19,6 +19,7 @@ class ScreenProjector(Node):
         self.compressed_pub = self.create_publisher(CompressedImage, '/image/compressed', 10)
         self.bounding_pub = self.create_publisher(CompressedImage, '/bounding_boxes/compressed', 10)
         self.debug_pub = self.create_publisher(Image, '/debug', 10)
+
         self.model = YOLO("yolo11m.pt")
         self.saved_contours = None
         self.model = YOLO("yolo11n.pt")
@@ -101,14 +102,7 @@ class ScreenProjector(Node):
 
             output_pts = np.float32([[0, 0], [1920, 0], [0, 1080], [1920, 1080]])
 
-            # Check for two player game
             size = (1920, 1080)
-            if self.get_parameter('two_player').value == True:
-                input_pts[0] = [(input_pts[0][0] + input_pts[1][0])/2, (input_pts[0][1] + input_pts[1][1])/2]
-                input_pts[2] = [(input_pts[2][0] + input_pts[3][0])/2, (input_pts[2][1] + input_pts[3][1])/2]
-                output_pts = np.float32([[0, 0], [960, 0], [0, 1080], [960, 1080]])
-                size = (960, 1080)
-    
             M = cv2.getPerspectiveTransform(np.float32(input_pts), output_pts)
             out = cv2.warpPerspective(cv_image,M,size,flags=cv2.INTER_LINEAR)
             new_msg = self.bridge.cv2_to_imgmsg(out, encoding='bgr8')
