@@ -7,7 +7,7 @@
 
   </include>
 
-  <node pkg="wii" exec="swing_logic">
+  <node pkg="wii" exec="swing_logic" output="screen">
 
   </node>
 </launch>

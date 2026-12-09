@@ -2,6 +2,7 @@ import math
 import subprocess
 import sys
 import time
+import numpy as np
 
 import rclpy
 from rclpy.executors import ExternalShutdownException
@@ -55,19 +56,19 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'reset_dist',
-            value=500,
+            value=700,
             descriptor=ParameterDescriptor(
                 description='Minimum distance ball must be after a swing to be ready to swing again'
             ),
         )
         self.declare_parameter(
             'swing_dist',
-            value=500,
+            value=700,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
         )
-        
+
         self.previous_5_frames = []
 
     def receive_state(self, game_state):
@@ -104,17 +105,40 @@ class SwingLogic(Node):
         if ball == (0, 0):
             self.frame_count += 1
 
+        if ball != (0, 0): # If the ball is detected, then store it's current location
+            if len(self.previous_5_frames) < 5:
+                self.previous_5_frames.append(ball)
+            else: # If we have previously already stored 5 frames, pop the oldest one and add a new one
+                self.previous_5_frames.pop(0) # Remove the oldest frame
+                self.previous_5_frames.append(ball)
+
         
         if ball != (0, 0) and back_player != (0, 0) and not game_state.replay_detected:
             if dist2 < self.get_parameter('swing_dist').value and self.swing_flag:
-                # backhand
-                if ball[0] < back_player[0]:
-                    swing.hand = 1
-                    self.swing_pub.publish(swing)
-                # forehand
+                # Check if we have a long enough history of frames
+                if len(self.previous_5_frames) == 5:
+                    slope, intercept = np.polyfit([b[0] for b in self.previous_5_frames], [b[1] for b in self.previous_5_frames], 1)
+                    y_coord = back_player[1]
+                    # Find the projected position of the ball at the player's y position
+                    predicted_x = (y_coord - intercept) / slope
+                    actual_x = back_player[0]
+
+                    if predicted_x < actual_x:
+                        swing.hand = 1
+                        self.swing_pub.publish(swing)
+                    else:
+                        swing.hand = 0
+                        self.swing_pub.publish(swing)
+
                 else:
-                    swing.hand = 0
-                    self.swing_pub.publish(swing)
+                    # backhand
+                    if ball[0] < back_player[0]:
+                        swing.hand = 1
+                        self.swing_pub.publish(swing)
+                    # forehand
+                    else:
+                        swing.hand = 0
+                        self.swing_pub.publish(swing)
                 self.swing_flag = False
             
             if self.swing_flag == False and dist2 > self.get_parameter("reset_dist").value:
