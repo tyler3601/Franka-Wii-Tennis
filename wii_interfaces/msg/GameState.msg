@@ -14,3 +14,4 @@ bool back_player_detected
 
 bool server_detected
 bool replay_detected
+bool game_over
