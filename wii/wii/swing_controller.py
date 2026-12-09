@@ -42,22 +42,22 @@ class SwingController(Node):
     async def swing(self, timing, direction, hand, power=1.0):
         # Forehand
         if hand == 0:
-            joint1 = 0.7853981633974483
+            joint1 = 0.523
             joint2 = -0.523
-            joint3 = 0.523
+            joint3 = 0.262
             joint4 = -2.181
-            joint5 = 1.2273
-            joint6 = 1.2273
+            joint5 = 0.785
+            joint6 = 1.04
             joint7 = -0.523
             hand_text = "Forehand"
         # Backhand
         else:
-            joint1 = -0.7853981633974483
+            joint1 = -0.523
             joint2 = -0.523
-            joint3 = -0.523
+            joint3 = -0.262
             joint4 = -2.181
-            joint5 = -1.2273
-            joint6 = 1.2273
+            joint5 = -0.785
+            joint6 = 1.04
             joint7 = 2.09
             hand_text = "Backhand"
         if direction == 0:  # Low to High
@@ -66,6 +66,8 @@ class SwingController(Node):
         elif direction == 2:  # High to Low
             joint4 = -2.5307
             direction_text = "High to Low"
+        else:
+            direction_text = "Flat"
         
         self.get_logger().info(f"Executing {hand_text} swing with {direction_text} direction and power {power}")
         goal_joint_state = JointState()
