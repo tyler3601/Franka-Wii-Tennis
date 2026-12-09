@@ -14,7 +14,7 @@ setup(
                                                'launch/swing_controller.launch.xml',
                                                'launch/wii.launch.xml']),
         ('share/' + package_name + '/resources',
-        ['resources/replay_template.png', 'resources/server_template.png']),
+        ['resources/replay_template.png', 'resources/win_template.png']),
     ],
     package_data={'': ['py.typed']},
     install_requires=['setuptools'],
