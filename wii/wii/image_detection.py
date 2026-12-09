@@ -52,11 +52,10 @@ class YoloNode(Node):
         if self.template_replay is None:
             raise RuntimeError("Could not load replay template")
 
-        # template_server_path = Path(get_package_share_directory("wii")) / "resources" / "server_template.png"
-        # #self.template_server = cv2.imread(str(template_server_path), 0)
-        # self.template_server = cv2.imread(str(template_server_path))
-        # if self.template_server is None:
-        #     raise RuntimeError("Could not load server template")
+        template_server_path = Path(get_package_share_directory("wii")) / "resources" / "server_template.png"
+        self.template_server = cv2.imread(str(template_server_path), 0)
+        if self.template_server is None:
+            raise RuntimeError("Could not load server template")
 
         # SAVE DATA TO CSV
         headers = ["PlayerX", "PlayerY", "BallX", "BallY", "Replay_Bool", "Server_Bool"]
@@ -89,14 +88,6 @@ class YoloNode(Node):
         # Mask bottom 40% of image so we can look for baseline
         crop_row_start = int(height * 0.6) 
         bottom_image = cv_image[crop_row_start:, :].copy()
-        # create white mask (for baseline)
-        #white_mask = cv2.inRange(bottom_image, (200,200,200), (255,255,255))
-        # detect white lines
-        # = time.perf_counter()
-        #lines = cv2.HoughLinesP(white_mask,rho=1,theta=np.pi/180,threshold = 40,minLineLength=150, maxLineGap =30)
-        #end = time.perf_counter()
-        #self.get_logger().info(f" Create lines time: {(end - start) * 1000:.2f} ms")
-
 
         ###### TEMPLATE DETECTION ########
         replay_crop_start = int(height * 0.8)
@@ -106,42 +97,41 @@ class YoloNode(Node):
             replay_crop_start:, :replay_crop_end
         ]
 
-        # server_crop_start = int(height * .5)
-        # server_crop_end = int(width * .25)
-        # x_start = int(width * 0.2)
-        # x_end   = int(width * 0.9)
+        server_crop_start = int(height * .5)
+        server_crop_end = int(width * .25)
+        x_start = int(width * 0.2)
+        x_end   = int(width * 0.9)
 
-        # server_image = cv_image[
-        #     server_crop_start:, x_start:x_end
-        # ]
-
+        server_image = cv_image[
+            server_crop_start:, x_start:x_end
+        ]
 
         img_gray_replay = cv2.cvtColor(replay_image, cv2.COLOR_BGR2GRAY)
-        #img_gray_server = cv2.cvtColor(server_image, cv2.COLOR_BGR2GRAY)
+        img_gray_server = cv2.cvtColor(server_image, cv2.COLOR_BGR2GRAY)
 
         res_replay = cv2.matchTemplate(
             img_gray_replay,
             self.template_replay,
             cv2.TM_CCOEFF_NORMED
         )
-        # res_server = cv2.matchTemplate(
-        #             server_image,
-        #             self.template_server,
-        #             cv2.TM_CCOEFF_NORMED
-        # )
+        res_server = cv2.matchTemplate(
+                    img_gray_server,
+                    self.template_server,
+                    cv2.TM_CCOEFF_NORMED
+        )
 
         threshold = 0.7
         _, max_val_replay, _, max_loc_replay = cv2.minMaxLoc(res_replay)
-        #_, max_val_server, _, max_loc_server = cv2.minMaxLoc(res_server)
+        _, max_val_server, _, max_loc_server = cv2.minMaxLoc(res_server)
 
-        # self.get_logger().info(f"Replay score: {max_val_replay:.3f}")
+    
         if max_val_replay>= threshold:
             print(f"Replay detected! Location: {max_loc_replay}")
         
-        # self.get_logger().info(f"Server score: {max_val_server:.3f}")
-        # if max_val_server>= threshold:
-        #     print(f"Server detected! Location: {max_loc_server}")
-        ####### REPLAY DETECTION ########
+        self.get_logger().info(f"Server score: {max_val_server:.3f}")
+        if max_val_server>= threshold:
+            print(f"Server detected! Location: {max_loc_server}")
+        ###### REPLAY DETECTION ########
 
 
         # Only look at bottom 30%  of image ( use this for racket and player, not ball)
@@ -220,17 +210,6 @@ class YoloNode(Node):
                 ball_box = (int(x1), int(y1), int(x2), int(y2))
                 ball_coords = (cx_ball, cy_ball)
 
-            # # Tennis Racket
-            # elif self.object == 38:
-            #     if y2 > crop_region_start and y2 > closest_racket_y2:
-            #         closest_racket_y2 = y2
-            #         cx_racket = (x1 + x2) / 2
-            #         cy_racket = (y1 + y2) / 2
-            #         # print(f"coords racket: {cx_racket},{cy_racket}")
-            #         game_state_msg.back_racket_x = cx_racket
-            #         game_state_msg.back_racket_y = cy_racket
-            #         racket_box = (int(x1), int(y1), int(x2), int(y2))
-            #         racket_coords = (cx_racket, cy_racket)
         
         # DRAW REPLAY TEMPLATE MATCH
         #frame = cv_image.copy()
@@ -247,77 +226,23 @@ class YoloNode(Node):
                 (0, 255, 255),
                 3
             )
-        #frame = cv_image.copy()
-        # if max_val_server >= threshold:
-        #     self.get_logger().info("Made it here!")
-        #     h_s, w_s = self.template_server.shape[:2]
-        #     # these are top left coordintes of best match 
-        #     x_s, y_s = max_loc_server
-        #     x_s = x_s + x_start
-        #     y_s = y_s + server_crop_start
-        #     cv2.rectangle(
-        #         cv_image,
-        #         (x_s, y_s),
-        #         (x_s + w_s, y_s + h_s),
-        #         (0, 165, 255),
-        #         3
-        #     )
+        frame = cv_image.copy()
+        if max_val_server >= threshold:
+            self.get_logger().info("Made it here!")
+            h_s, w_s = self.template_server.shape[:2]
+            # these are top left coordintes of best match 
+            x_s, y_s = max_loc_server
+            x_s = x_s + x_start
+            y_s = y_s + server_crop_start
+            cv2.rectangle(
+                cv_image,
+                (x_s, y_s),
+                (x_s + w_s, y_s + h_s),
+                (0, 165, 255),
+                3
+            )
         horizontal_lines = []
 
-        '''
-        if lines is not None:
-
-            #draw lines
-            for line in lines:
-                x1, y1, x2, y2 = line[0]
-
-                #add angle filter to detected lines
-                angle = np.degrees(np.arctan2(y2-y1,x2-x1))
-                
-                if abs(angle) < 10 or abs(angle) > 170:
-                    horizontal_lines.append((x1, y1, x2,y2))
-                    #cv2.line(frame, (x1, y1 + crop_row_start), (x2, y2 + crop_row_start), (0, 0, 255), 3)
-
-            # Now we need co clean up the lines if a frame detected mutliple
-            # will use simple approach by merging them by selecting most left point and right point
-            points =[]
-
-            #horizontal lines is a list of lists with 4 points per list
-            for x1,y1,x2,y2 in horizontal_lines:
-                points.append((x1,y1))
-                points.append((x2,y2))
-
-    
-            if points:
-                left_most_point = points[0]
-                right_most_point = points[0]
-                for point in points:
-                    if point[0] < left_most_point[0]:
-                        left_most_point = point
-
-                
-                for point in points:
-                    if point[0] > right_most_point[0]:
-                        right_most_point = point
-
-                # print(f"Combined baseline: {left_most_point} -> {right_most_point}")
-                cx_baseline_x1 = left_most_point[0]
-                cx_baseline_y1 = left_most_point[1]
-                cx_baseline_x2 = right_most_point[0]
-                cx_baseline_y2 = right_most_point[1]
-
-                game_state_msg.baseline_x1 = float(cx_baseline_x1)
-                game_state_msg.baseline_y1 = float(cx_baseline_y1 + crop_row_start)
-                game_state_msg.baseline_x2 = float(cx_baseline_x2)
-                game_state_msg.baseline_y2 = float(cx_baseline_y2 + crop_row_start)
-                cv2.line(
-                    frame,
-                    (int(cx_baseline_x1), int(cx_baseline_y1 + crop_row_start)),
-                    (int(cx_baseline_x2), int(cx_baseline_y2 + crop_row_start)),
-                    (0, 0, 255),
-                    3
-                )
-        '''
         #SAVE DATA to CSV
         row = [*player_coords, *ball_coords, replay_bool, True] # TODO: change True back
         with open("coordinates.csv", mode="a", newline="", encoding="utf-8") as file:
