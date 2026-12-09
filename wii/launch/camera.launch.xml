@@ -34,5 +34,7 @@
     <param name="two_player" value="$(var two_player)" />
   </node>
 
-  <node pkg="wii" exec="image_detection" name="image_detection" output="screen"/>
+  <node pkg="wii" exec="image_detection" name="image_detection" output="screen">
+    <param name="two_player" value="$(var two_player)" />
+  </node>
 </launch>

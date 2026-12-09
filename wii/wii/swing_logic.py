@@ -44,7 +44,7 @@ class SwingLogic(Node):
         super().__init__('swing_logic')
         self.create_subscription(GameState, '/game_state', self.receive_state, 10)
         self.swing_pub = self.create_publisher(SwingType, '/swing', 10)
-        self.ball_vel = (0, 0)
+        self.ball_vel = [0, 0]
         self.prev_balls = deque()
         self.swing_flag = True
         self.missing_count = 0  # frames the ball is missing
@@ -126,6 +126,8 @@ class SwingLogic(Node):
             else:  # If we have previously already stored 5 frames, pop the oldest one and add a new one
                 self.prev_balls.popleft()  # Remove the oldest frame
                 self.prev_balls.append(ball)  # add new frame
+                self.ball_vel[1] = self.prev_balls[4][1] - self.prev_balls[3][1]
+                self.get_logger().info(f"Ball Velocity: {self.ball_vel[1]}")
         else:
             self.missing_count += 1
 

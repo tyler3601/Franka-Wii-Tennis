@@ -40,8 +40,7 @@ class YoloNode(Node):
 
         #frequency = 1 / T 
         # self.timer = self.create_timer(1 /30.0, self.video_callback)
-        self.declare_parameter("two_player", value=False)
-        self.two_player = self.get_parameter("two_player").value
+        self.two_player = self.declare_parameter("two_player", False)
 
 
         self.model = YOLO(self.get_parameter("model").get_parameter_value().string_value)
@@ -49,8 +48,7 @@ class YoloNode(Node):
         self.image_pub = self.create_publisher(Image, 'new_image', 10)
         self.game_state_pub = self.create_publisher(GameState,'/game_state',10)
 
-        if self.two_player == False:
-
+        if self.get_parameter('two_player').value == False:
             template_replay_path = Path(get_package_share_directory("wii")) / "resources" / "replay_template.png"
             self.template_replay = cv2.imread(str(template_replay_path), 0)
             if self.template_replay is None:
@@ -99,7 +97,7 @@ class YoloNode(Node):
         max_val_replay = 0.0
         #max_val_win = 0.0
 
-        if self.two_player == False:
+        if self.get_parameter('two_player').value == False:
             replay_crop_start = int(height * 0.8)
             replay_crop_end = int(width * 0.35)
 
@@ -135,7 +133,7 @@ class YoloNode(Node):
             _, max_val_replay, _, max_loc_replay = cv2.minMaxLoc(res_replay)
             #_, max_val_win, _, max_loc_win = cv2.minMaxLoc(res_win)
 
-            self.get_logger().info(f"Replay score: {max_val_replay:.3f}")
+            # self.get_logger().info(f"Replay score: {max_val_replay:.3f}")
             #self.get_logger().info(f"Win score: {max_val_win:.3f}")
         
         
