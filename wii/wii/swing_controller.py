@@ -26,7 +26,7 @@ class SwingController(Node):
 
         self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 0)
 
-    async def return_to_ready(self, power=1.0):
+    async def return_to_ready(self, power=0.9):
         self.get_logger().info("Returning to ready position")
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_joint1', 'fer_joint2', 'fer_joint3','fer_joint4',
@@ -39,7 +39,7 @@ class SwingController(Node):
             goal_joint_state, execute=True, group='fer_arm', scaling_factor=power
         )
 
-    async def swing(self, timing, direction, hand, power=1.0):
+    async def swing(self, timing, direction, hand, power=0.9):
         # Forehand
         if hand == 0:
             joint1 = 0.523

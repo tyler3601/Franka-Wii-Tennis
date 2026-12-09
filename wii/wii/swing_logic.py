@@ -2,12 +2,20 @@ import math
 import subprocess
 import sys
 import time
-import numpy as np
+from enum import Enum, auto
 
+import numpy as np
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node, ParameterDescriptor
+
 from wii_interfaces.msg import GameState, SwingType
+
+
+class State(Enum):
+    SERVE = auto()
+    PLAY = auto()
+    REPLAY = auto()
 
 
 class SwingLogic(Node):
@@ -40,6 +48,8 @@ class SwingLogic(Node):
         self.prev_ball = (0, 0)
         self.swing_flag = True
         self.frame_count = 0
+        self.ball_counter = 0
+        self.state = State.SERVE
         self.declare_parameter(
             'swing_cd',
             value=2,
@@ -71,12 +81,33 @@ class SwingLogic(Node):
 
         self.previous_5_frames = []
 
+    def press_a(self):
+        subprocess.run(
+            f'echo "PRESS A" > {self.get_parameter("dolphin_path").get_parameter_value().string_value}',
+            shell=True,
+        )
+        time.sleep(0.01)
+        subprocess.run(
+            f'echo "RELEASE A" > {self.get_parameter("dolphin_path").get_parameter_value().string_value}',
+            shell=True,
+        )
+
     def receive_state(self, game_state):
         """Read game_state frame"""
+        if game_state.replay_detected:
+            self.press_a()
+        ball = (game_state.ball_x, game_state.ball_y)
+        if ball != (0, 0):
+            self.ball_counter += 1
+            if self.ball_counter > 30:
+                self.ball_counter = 0
+                self.press_a()
+        else:
+            self.ball_counter = 0
+
         swing = SwingType()
         swing.timing, swing.direction = 1, 1  # swing on-time, low to high
         swing.power = 1.0
-        ball = (game_state.ball_x, game_state.ball_y)
         back_player = (game_state.back_player_x, game_state.back_player_y)
         # front_player = (game_state.front_player_x, game_state.front_player_y)
         # # distance from ball to front player
@@ -91,33 +122,26 @@ class SwingLogic(Node):
         # dist from back player to estimated next ball position
         dist3 = math.dist(ball_estimate, back_player)
         # Skip the replay if detected by pressing A
-        if game_state.server_detected or game_state.replay_detected:
-            subprocess.run(
-                f'echo "PRESS A" > {self.get_parameter("dolphin_path").get_parameter_value().string_value}',
-                shell=True,
-            )
-            time.sleep(0.01)
-            subprocess.run(
-                f'echo "RELEASE A" > {self.get_parameter("dolphin_path").get_parameter_value().string_value}',
-                shell=True,
-            )
 
         if ball == (0, 0):
             self.frame_count += 1
 
-        if ball != (0, 0): # If the ball is detected, then store it's current location
+        if ball != (0, 0):  # If the ball is detected, then store it's current location
             if len(self.previous_5_frames) < 5:
                 self.previous_5_frames.append(ball)
-            else: # If we have previously already stored 5 frames, pop the oldest one and add a new one
-                self.previous_5_frames.pop(0) # Remove the oldest frame
+            else:  # If we have previously already stored 5 frames, pop the oldest one and add a new one
+                self.previous_5_frames.pop(0)  # Remove the oldest frame
                 self.previous_5_frames.append(ball)
 
-        
         if ball != (0, 0) and back_player != (0, 0) and not game_state.replay_detected:
             if dist2 < self.get_parameter('swing_dist').value and self.swing_flag:
                 # Check if we have a long enough history of frames
                 if len(self.previous_5_frames) == 5:
-                    slope, intercept = np.polyfit([b[0] for b in self.previous_5_frames], [b[1] for b in self.previous_5_frames], 1)
+                    slope, intercept = np.polyfit(
+                        [b[0] for b in self.previous_5_frames],
+                        [b[1] for b in self.previous_5_frames],
+                        1,
+                    )
                     y_coord = back_player[1]
                     # Find the projected position of the ball at the player's y position
                     predicted_x = (y_coord - intercept) / slope
@@ -140,12 +164,15 @@ class SwingLogic(Node):
                         swing.hand = 0
                         self.swing_pub.publish(swing)
                 self.swing_flag = False
-            
-            if self.swing_flag == False and dist2 > self.get_parameter("reset_dist").value:
+
+            if (
+                self.swing_flag == False
+                and dist2 > self.get_parameter('reset_dist').value
+            ):
                 self.swing_flag = True
                 self.frame_count = 0
 
-        if self.frame_count == 150: # Soft lock prevention
+        if self.frame_count == 150:  # Soft lock prevention
             self.swing_flag = True
             self.frame_count = 0
 
