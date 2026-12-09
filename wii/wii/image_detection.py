@@ -63,7 +63,7 @@ class YoloNode(Node):
 
 
         # SAVE DATA TO CSV
-        headers = ["PlayerX", "PlayerY", "BallX", "BallY", "Replay_Bool", "Win_Bool"]
+        headers = ["PlayerX", "PlayerY", "BallX", "BallY", "Replay_Bool"]
         with open("coordinates.csv", mode="w", newline="", encoding="utf-8") as file:
             row_to_write = ", ".join([str(x) for x in headers])
             file.write(row_to_write + '\n')
@@ -97,7 +97,7 @@ class YoloNode(Node):
         ###### TEMPLATE DETECTION ########
         threshold = 0.7
         max_val_replay = 0.0
-        max_val_win = 0.0
+        #max_val_win = 0.0
 
         if self.two_player == False:
             replay_crop_start = int(height * 0.8)
@@ -107,36 +107,36 @@ class YoloNode(Node):
                 replay_crop_start:, :replay_crop_end
             ]
 
-            win_crop_start_h = 0
-            win_crop_start_h = int(height * 0)
-            win_crop_end_h = int(height * 0.2)
-            win_crop_start_w = int(width * 0.45)
-            win_crop_end_w = int(width* 0.55)
+            # win_crop_start_h = 0
+            # win_crop_start_h = int(height * 0)
+            # win_crop_end_h = int(height * 0.2)
+            # win_crop_start_w = int(width * 0.45)
+            # win_crop_end_w = int(width* 0.55)
 
-            win_image = cv_image[
-                win_crop_start_h:win_crop_end_h,  : 
-            ]
+            # win_image = cv_image[
+            #     win_crop_start_h:win_crop_end_h,  : 
+            # ]
 
             img_gray_replay = cv2.cvtColor(replay_image, cv2.COLOR_BGR2GRAY)
-            img_gray_win = cv2.cvtColor(win_image, cv2.COLOR_BGR2GRAY)
+            #img_gray_win = cv2.cvtColor(win_image, cv2.COLOR_BGR2GRAY)
 
             res_replay = cv2.matchTemplate(
                 img_gray_replay,
                 self.template_replay,
                 cv2.TM_CCOEFF_NORMED
             )
-            res_win = cv2.matchTemplate(
-                        img_gray_win,
-                        self.template_win,
-                        cv2.TM_CCOEFF_NORMED
-            )
+            # res_win = cv2.matchTemplate(
+            #             img_gray_win,
+            #             self.template_win,
+            #             cv2.TM_CCOEFF_NORMED
+            # )
 
         
             _, max_val_replay, _, max_loc_replay = cv2.minMaxLoc(res_replay)
-            _, max_val_win, _, max_loc_win = cv2.minMaxLoc(res_win)
+            #_, max_val_win, _, max_loc_win = cv2.minMaxLoc(res_win)
 
             self.get_logger().info(f"Replay score: {max_val_replay:.3f}")
-            self.get_logger().info(f"Win score: {max_val_win:.3f}")
+            #self.get_logger().info(f"Win score: {max_val_win:.3f}")
         
         
         ###### END TEMPLATE DETECTION ########
@@ -158,13 +158,13 @@ class YoloNode(Node):
             game_state_msg.replay_detected = False
             replay_bool = "False"
 
-        if max_val_win >= threshold:
-            game_state_msg.game_over = True
-            win_bool = True
-            self.get_logger().info("YOU WIN! Game over!")
-        else:
-            game_state_msg.game_over = False
-            win_bool = False
+        # if max_val_win >= threshold:
+        #     game_state_msg.game_over = True
+        #     win_bool = True
+        #     self.get_logger().info("YOU WIN! Game over!")
+        # else:
+        #     game_state_msg.game_over = False
+        #     win_bool = False
 
         player_box = None
         ball_box = None
@@ -225,25 +225,25 @@ class YoloNode(Node):
                 (0, 255, 255),
                 3
             )
-        if max_val_win >= threshold:
-            h_w, w_w = self.template_win.shape[:2]
+        # if max_val_win >= threshold:
+        #     h_w, w_w = self.template_win.shape[:2]
 
-            x_w, y_w = max_loc_win
+        #     x_w, y_w = max_loc_win
 
-            # Convert cropped coordinates to full image coordinates
-            y_w = y_w + win_crop_start_h
+        #     # Convert cropped coordinates to full image coordinates
+        #     y_w = y_w + win_crop_start_h
 
-            cv2.rectangle(
-                cv_image,
-                (x_w, y_w),
-                (x_w + w_w, y_w + h_w),
-                (255, 0, 255),
-                3
-            )
+        #     cv2.rectangle(
+        #         cv_image,
+        #         (x_w, y_w),
+        #         (x_w + w_w, y_w + h_w),
+        #         (255, 0, 255),
+        #         3
+        #     )
         horizontal_lines = []
 
         #SAVE DATA to CSV
-        row = [*player_coords, *ball_coords, replay_bool, win_bool] # TODO: change True back
+        row = [*player_coords, *ball_coords, replay_bool] # TODO: change True back
         with open("coordinates.csv", mode="a", newline="", encoding="utf-8") as file:
             row_to_write = ", ".join([str(x) for x in row])
             file.write(row_to_write + '\n')
