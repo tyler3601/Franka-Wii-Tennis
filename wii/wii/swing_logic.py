@@ -56,14 +56,14 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'reset_dist',
-            value=700,
+            value=500,
             descriptor=ParameterDescriptor(
                 description='Minimum distance ball must be after a swing to be ready to swing again'
             ),
         )
         self.declare_parameter(
             'swing_dist',
-            value=700,
+            value=500,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
