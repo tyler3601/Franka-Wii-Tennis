@@ -13,6 +13,7 @@ class ScreenProjector(Node):
     def __init__(self):
         super().__init__("screen_projector")
         self.bridge = CvBridge()
+        self.two_player = self.declare_parameter('two_player', False)
         self.create_subscription(Image, '/image_raw', self.receive_image, 10)
         self.pub = self.create_publisher(Image, '/image', 10)
         self.compressed_pub = self.create_publisher(CompressedImage, '/image/compressed', 10)
@@ -71,12 +72,10 @@ class ScreenProjector(Node):
             self.debug_pub.publish(msg)
 
         else:
+            input_pts = [[], [], [], []]
             cv2.drawContours(cv_image, [self.saved_contours], -1, (0, 255, 0), 3)
             msg = self.bridge.cv2_to_imgmsg(cv_image, encoding='bgr8')
             self.debug_pub.publish(msg)
-            
-            input_pts = [[], [], [], []]
-
             cleaned_corners = [i[0] for i in self.saved_contours]
 
             # Find the top left corner in cleaned_corners by seeing if it's in the top left quadrant
@@ -95,14 +94,23 @@ class ScreenProjector(Node):
                 if point[0] < 960 and point[1] > 640:
                     input_pts[2] = [point[0], point[1]]
 
+            # Lastly, the bottom right corner
             for point in cleaned_corners:
                 if point[0] > 960 and point[1] > 640:
                     input_pts[3] = [point[0], point[1]]
-    
-            # Find the bottom right corner
+
             output_pts = np.float32([[0, 0], [1920, 0], [0, 1080], [1920, 1080]])
+
+            # Check for two player game
+            size = (1920, 1080)
+            if self.get_parameter('two_player').value == True:
+                input_pts[0] = [(input_pts[0][0] + input_pts[1][0])/2, (input_pts[0][1] + input_pts[1][1])/2]
+                input_pts[2] = [(input_pts[2][0] + input_pts[3][0])/2, (input_pts[2][1] + input_pts[3][1])/2]
+                output_pts = np.float32([[0, 0], [960, 0], [0, 1080], [960, 1080]])
+                size = (960, 1080)
+    
             M = cv2.getPerspectiveTransform(np.float32(input_pts), output_pts)
-            out = cv2.warpPerspective(cv_image,M,(1920, 1080),flags=cv2.INTER_LINEAR)
+            out = cv2.warpPerspective(cv_image,M,size,flags=cv2.INTER_LINEAR)
             new_msg = self.bridge.cv2_to_imgmsg(out, encoding='bgr8')
             self.pub.publish(new_msg)
             compressed_msg = self.bridge.cv2_to_compressed_imgmsg(out)

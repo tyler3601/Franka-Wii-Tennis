@@ -1,6 +1,8 @@
 <launch>
-  <include file="$(find-pkg-share wii)/launch/camera.launch.xml">
+  <arg name="2_player" default="false" />
 
+  <include file="$(find-pkg-share wii)/launch/camera.launch.xml">
+    <arg name="two_player" value="$(var 2_player)" />
   </include>
 
   <include file="$(find-pkg-share wii)/launch/swing_controller.launch.xml">
