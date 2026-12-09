@@ -9,7 +9,8 @@ import numpy as np
 from ament_index_python.packages import get_package_share_directory
 from pathlib import Path
 import time 
-import csv 
+import csv
+import math
 
 
 class YoloNode(Node):
@@ -39,6 +40,8 @@ class YoloNode(Node):
 
         #frequency = 1 / T 
         # self.timer = self.create_timer(1 /30.0, self.video_callback)
+        self.declare_parameter("two_player", value=False)
+        self.two_player = self.get_parameter("two_player").value
 
 
         self.model = YOLO(self.get_parameter("model").get_parameter_value().string_value)
@@ -46,25 +49,21 @@ class YoloNode(Node):
         self.image_pub = self.create_publisher(Image, 'new_image', 10)
         self.game_state_pub = self.create_publisher(GameState,'/game_state',10)
 
-        template_replay_path = Path(get_package_share_directory("wii")) / "resources" / "replay_template.png"
-        self.template_replay = cv2.imread(str(template_replay_path), 0)
-        if self.template_replay is None:
-            raise RuntimeError("Could not load replay template")
+        if self.two_player == False:
 
-        template_win_path = Path(get_package_share_directory("wii")) / "resources" / "win_template.png"
-        self.template_win = cv2.imread(str(template_win_path), 0)
-        if self.template_win is None:
-            raise RuntimeError("Could not load win template")
+            template_replay_path = Path(get_package_share_directory("wii")) / "resources" / "replay_template.png"
+            self.template_replay = cv2.imread(str(template_replay_path), 0)
+            if self.template_replay is None:
+                raise RuntimeError("Could not load replay template")
 
-        self.template_win = cv2.resize(
-            self.template_win,
-            None,
-            fx=1.0,
-            fy=1.0
-        )
+            template_win_path = Path(get_package_share_directory("wii")) / "resources" / "win_template.png"
+            self.template_win = cv2.imread(str(template_win_path), 0)
+            if self.template_win is None:
+                raise RuntimeError("Could not load win template")
+
 
         # SAVE DATA TO CSV
-        headers = ["PlayerX", "PlayerY", "BallX", "BallY", "Replay_Bool", "Win_Bool"]
+        headers = ["PlayerX", "PlayerY", "BallX", "BallY", "Replay_Bool"]
         with open("coordinates.csv", mode="w", newline="", encoding="utf-8") as file:
             row_to_write = ", ".join([str(x) for x in headers])
             file.write(row_to_write + '\n')
@@ -96,68 +95,68 @@ class YoloNode(Node):
         bottom_image = cv_image[crop_row_start:, :].copy()
 
         ###### TEMPLATE DETECTION ########
-        # replay_crop_start = int(height * 0.8)
-        # replay_crop_end = int(width * 0.35)
+        threshold = 0.7
+        max_val_replay = 0.0
+        #max_val_win = 0.0
 
-        # replay_image = cv_image[
-        #     replay_crop_start:, :replay_crop_end
-        # ]
+        if self.two_player == False:
+            replay_crop_start = int(height * 0.8)
+            replay_crop_end = int(width * 0.35)
+
+            replay_image = cv_image[
+                replay_crop_start:, :replay_crop_end
+            ]
+
+            # win_crop_start_h = 0
+            # win_crop_start_h = int(height * 0)
+            # win_crop_end_h = int(height * 0.2)
+            # win_crop_start_w = int(width * 0.45)
+            # win_crop_end_w = int(width* 0.55)
+
+            # win_image = cv_image[
+            #     win_crop_start_h:win_crop_end_h,  : 
+            # ]
+
+            img_gray_replay = cv2.cvtColor(replay_image, cv2.COLOR_BGR2GRAY)
+            #img_gray_win = cv2.cvtColor(win_image, cv2.COLOR_BGR2GRAY)
+
+            res_replay = cv2.matchTemplate(
+                img_gray_replay,
+                self.template_replay,
+                cv2.TM_CCOEFF_NORMED
+            )
+            # res_win = cv2.matchTemplate(
+            #             img_gray_win,
+            #             self.template_win,
+            #             cv2.TM_CCOEFF_NORMED
+            # )
 
         
-        # win_crop_start_h = int(height * 0.2)
-        # win_crop_end_h = int(height * 0.8)
-        # win_crop_start_w = int(width * 0.2)
-        # win_crop_end_w = int(width* 0.8)
+            _, max_val_replay, _, max_loc_replay = cv2.minMaxLoc(res_replay)
+            #_, max_val_win, _, max_loc_win = cv2.minMaxLoc(res_win)
 
-        # win_image = cv_image[
-        #     win_crop_start_h:win_crop_end_h, win_crop_start_w : win_crop_end_w
-        # ]
-
-        # img_gray_replay = cv2.cvtColor(replay_image, cv2.COLOR_BGR2GRAY)
-        # img_gray_win = cv2.cvtColor(win_image, cv2.COLOR_BGR2GRAY)
-
-        # res_replay = cv2.matchTemplate(
-        #     img_gray_replay,
-        #     self.template_replay,
-        #     cv2.TM_CCOEFF_NORMED
-        # )
-        # res_win = cv2.matchTemplate(
-        #             img_gray_win,
-        #             self.template_win,
-        #             cv2.TM_CCOEFF_NORMED
-        # )
-
-        # threshold = 0.7
-        # _, max_val_replay, _, max_loc_replay = cv2.minMaxLoc(res_replay)
-        # _, max_val_win, _, max_loc_win = cv2.minMaxLoc(res_win)
-
-        # self.get_logger().info(f"Replay score: {max_val_replay:.3f}")
-        # self.get_logger().info(f"Win score: {max_val_win:.3f}")
+            self.get_logger().info(f"Replay score: {max_val_replay:.3f}")
+            #self.get_logger().info(f"Win score: {max_val_win:.3f}")
         
         
-        ###### REPLAY DETECTION ########
+        ###### END TEMPLATE DETECTION ########
 
 
         # Only look at bottom 30%  of image ( use this for racket and player, not ball)
         crop_region_start = int(height * 0.7)
 
         # Run the model
-        #results = self.model(cv_image, verbose=False)
         results = self.model(cv_image, device=0, verbose=False, classes = [0,32,38])
-        #self.get_logger().info(f"YOLO speed: {results[0].speed}")
-        #self.get_logger().info(f"YOLO device: {self.model.device}")
-        #self.get_logger().info(f"Inference device: {self.model.predictor.device}"
-
 
         # Create empty messageint
         game_state_msg = GameState()
 
-        # if max_val_replay >= threshold:
-        #     game_state_msg.replay_detected = True
-        #     replay_bool = "True"
-        # else:
-        #     game_state_msg.replay_detected = False
-        #     replay_bool = "False"
+        if max_val_replay >= threshold:
+            game_state_msg.replay_detected = True
+            replay_bool = "True"
+        else:
+            game_state_msg.replay_detected = False
+            replay_bool = "False"
 
         # if max_val_win >= threshold:
         #     game_state_msg.game_over = True
@@ -177,6 +176,7 @@ class YoloNode(Node):
 
         player_coords = (None,None)
         ball_coords = (None,None)
+
         for box in results[0].boxes:
             self.object = int(box.cls[0])
             # print(self.object)
@@ -212,19 +212,19 @@ class YoloNode(Node):
         
         # DRAW REPLAY TEMPLATE MATCH
         #frame = cv_image.copy()
-        # if max_val_replay >= threshold:
-        #     w_r, h_r = self.template_replay.shape[::-1]
-        #     # these are top left coordintes of best match 
-        #     x_r, y_r = max_loc_replay
-        #     # Convert cropped coordinates to full image coordinates
-        #     y_r = y_r + replay_crop_start
-        #     cv2.rectangle(
-        #         cv_image,
-        #         (x_r, y_r),
-        #         (x_r + w_r, y_r + h_r),
-        #         (0, 255, 255),
-        #         3
-        #     )
+        if max_val_replay >= threshold:
+            w_r, h_r = self.template_replay.shape[::-1]
+            # these are top left coordintes of best match 
+            x_r, y_r = max_loc_replay
+            # Convert cropped coordinates to full image coordinates
+            y_r = y_r + replay_crop_start
+            cv2.rectangle(
+                cv_image,
+                (x_r, y_r),
+                (x_r + w_r, y_r + h_r),
+                (0, 255, 255),
+                3
+            )
         # if max_val_win >= threshold:
         #     h_w, w_w = self.template_win.shape[:2]
 
@@ -243,7 +243,7 @@ class YoloNode(Node):
         horizontal_lines = []
 
         #SAVE DATA to CSV
-        row = [*player_coords, *ball_coords, 'False', 'True'] # TODO: change True back
+        row = [*player_coords, *ball_coords, replay_bool] # TODO: change True back
         with open("coordinates.csv", mode="a", newline="", encoding="utf-8") as file:
             row_to_write = ", ".join([str(x) for x in row])
             file.write(row_to_write + '\n')
@@ -257,7 +257,6 @@ class YoloNode(Node):
 
         if ball_box is not None:
             cv2.rectangle(cv_image, ball_box[:2], ball_box[2:], (0, 255, 255), 3)
-
 
         #convert to Ros msg
         new_msg = self.bridge.cv2_to_imgmsg(cv_image, encoding='bgr8')
