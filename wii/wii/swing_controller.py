@@ -1,3 +1,5 @@
+import sys
+
 from motion_planning.motion_planning_interface import MotionPlanningInterface
 import rclpy
 from rclpy.executors import ExternalShutdownException
@@ -64,7 +66,7 @@ class SwingController(Node):
         goal_joint_state.position = [joint1, -0.7853981633974483, 0.0,
                                      joint4, joint5, 1.5707963267948966, joint7]
         await self.mpi.motion_planning.plan_start_to_end(
-            goal_joint_state, execute=True, group='fer_arm', scaling_factor=power
+            goal_joint_state, execute=True, group='fer_arm'
         )
         await self.return_to_ready(power)
 
@@ -83,4 +85,4 @@ def main(args=None):
 
 
 if __name__ == '__main__':
-    main()
+    main(sys.argv)

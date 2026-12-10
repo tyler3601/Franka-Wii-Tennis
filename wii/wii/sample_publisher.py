@@ -1,12 +1,16 @@
-import rclpy
-from rclpy.node import Node
 import random
-from wii_interfaces.msg import SwingType
-from rclpy.executors import ExternalShutdownException
+import sys
 
-class TestPublisher(Node):
+import rclpy
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from wii_interfaces.msg import SwingType
+
+
+class SamplePublisher(Node):
+
     def __init__(self):
-        super().__init__('test_publisher')
+        super().__init__('sample_publisher')
         self.publisher_ = self.create_publisher(SwingType, 'swing', 10)
         self.timer = self.create_timer(5.0, self.publish_swing)
 
@@ -19,10 +23,11 @@ class TestPublisher(Node):
         self.publisher_.publish(msg)
         self.get_logger().info(f'Publishing: {msg}')
 
+
 def main(args=None):
     try:
         with rclpy.init(args=args):
-            node = TestPublisher()
+            node = SamplePublisher()
             rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass

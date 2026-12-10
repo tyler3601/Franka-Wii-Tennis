@@ -38,7 +38,8 @@ class SwingLogic(Node):
         ----------
         swing_cd (uint8) - number of frames the robot has to wait before executing another swing
         dolphin_path (string) - path to pipe Dolphin commands to
-    `   reset_dist (uint16) - Distance the ball must be for 'swing_cd' frames for the swing to reset
+    `   reset_dist (uint16) - Distance the ball must be for 'swing_cd'
+                              frames for the swing to reset
         swing_dist (uint16) - Distance the ball is from player to issue swing command
     """
 
@@ -80,12 +81,12 @@ class SwingLogic(Node):
             'reset_dist',
             value=500,
             descriptor=ParameterDescriptor(
-                description='Minimum distance ball must be after a swing to be ready to swing again'
+                description='Minimum distance ball must be after swing to be ready to swing again'
             ),
         )
         self.declare_parameter(
             'swing_dist',
-            value=500,
+            value=300,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
@@ -114,6 +115,8 @@ class SwingLogic(Node):
                 description='Whether to the replay after a point'
             )
         )
+
+        self.swing_dist = self.get_parameter('swing_dist').value
 
     def press_a(self):
         """Presses the 'A' button in the Dolphin Emulator"""
