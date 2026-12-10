@@ -159,10 +159,6 @@ class SwingLogic(Node):
                     (self.prev_balls[-1][0] - self.prev_balls[0][0]) / 5,
                     (self.prev_balls[-1][1] - self.prev_balls[0][1]) / 5,
                 )
-                self.csv_writer.writerow(
-                    [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1]]
-                )
-                self.csv_file.flush()
 
         swing = SwingType()
         swing.timing, swing.direction = 1, 1  # swing on-time, low to high
@@ -215,6 +211,15 @@ class SwingLogic(Node):
             self.swing_flag = False
             
             self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
+            self.csv_writer.writerow(
+                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], True]
+            )
+            self.csv_file.flush()
+        else:
+            self.csv_writer.writerow(
+                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], False]
+            )
+            self.csv_file.flush()
 
         # reset swing if ball is far enough away and moving up on the screen
         if (
