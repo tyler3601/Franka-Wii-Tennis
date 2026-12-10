@@ -107,6 +107,13 @@ class SwingLogic(Node):
                 description='maximum y velocity for dynamic swing threshold distance'
             ),
         )
+        self.declare_parameter(
+            'skip_replay',
+            value=True,
+            descriptor=ParameterDescriptor(
+                description='Whether to the replay after a point'
+            )
+        )
 
     def press_a(self):
         """Presses the 'A' button in the Dolphin Emulator"""
@@ -125,8 +132,8 @@ class SwingLogic(Node):
 
     def receive_state(self, game_state):
         """Read game_state frame and decides what actions to make"""
-        # Press A if the game is in the replay mode
-        if game_state.replay_detected:
+        # Press A if the game is in the replay mode and you want to skip the replays
+        if game_state.replay_detected and self.get_parameter('skip_replay'):
             self.get_logger().debug('Pressing A to serve')
             self.press_a()
             return
@@ -170,8 +177,8 @@ class SwingLogic(Node):
         dist2 = math.dist(ball, back_player)
 
         threshold = self.lerp(
-            self.get_parameter('min_threshold'),
-            self.get_parameter('max_threshold'),
+            self.get_parameter('min_threshold').value,
+            self.get_parameter('max_threshold').value,
             self.ball_vel[1] / self.get_parameter('max_velocity').value,
         )
 
