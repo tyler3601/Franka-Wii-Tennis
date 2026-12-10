@@ -10,7 +10,6 @@ from rclpy.action import ActionClient
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
-from sensor_msgs.msg._joint_state import JointState
 from std_msgs.msg import Header
 
 from .robot_state import RobotState
@@ -75,7 +74,8 @@ class MotionPlanner:
         ]
 
     async def plan_start_to_end(
-        self, goal_joint_config, start_joint_config=None, execute=True, group='fer_arm', scaling_factor=0.8
+        self, goal_joint_config, start_joint_config=None, execute=True,
+        group='fer_arm', scaling_factor=0.8
     ):
         """
         Plan a joint-space trajectory between specified joint configurations.
@@ -142,8 +142,8 @@ class MotionPlanner:
         # Not sure what this means yet, it's what the Rviz moveit extension uses though!
         motion_plan_request.pipeline_id = 'ompl'
         # Other constants
-        motion_plan_request.max_velocity_scaling_factor = scaling_factor
-        motion_plan_request.max_acceleration_scaling_factor = scaling_factor
+        motion_plan_request.max_velocity_scaling_factor = 1.0
+        motion_plan_request.max_acceleration_scaling_factor = 1.0
         motion_plan_request.max_cartesian_speed = scaling_factor
         motion_plan_request.smoothness_level = 0.0
         # Change the starting joint state if user provides one

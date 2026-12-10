@@ -23,24 +23,24 @@ class State(Enum):
 
 class SwingLogic(Node):
     """
+    Use game state messages from the YOLO node for player logic (swing, serve, skip replay).
 
-        Use game state messages from the YOLO node for player logic (swing, serve, skip replay)
+    Subscribes
+    ----------
+    game_state (wii_interfaces/msg/GameState) - The game state
 
-        Subscribes
-        ----------
-        game_state (wii_interfaces/msg/GameState) - The game state
+    Publishes
+    ---------
+    swing (wii_interfaces/msg/SwingType) - The swing type
 
-        Publishes
-        ---------
-        swing (wii_interfaces/msg/SwingType) - The swing type
+    Parameters
+    ----------
+    swing_cd (uint8) - number of frames the robot has to wait before executing another swing
+    dolphin_path (string) - path to pipe Dolphin commands to
+    reset_dist (uint16) - Distance the ball must be for 'swing_cd'
+                            frames for the swing to reset
+    swing_dist (uint16) - Distance the ball is from player to issue swing command
 
-        Parameters
-        ----------
-        swing_cd (uint8) - number of frames the robot has to wait before executing another swing
-        dolphin_path (string) - path to pipe Dolphin commands to
-    `   reset_dist (uint16) - Distance the ball must be for 'swing_cd'
-                              frames for the swing to reset
-        swing_dist (uint16) - Distance the ball is from player to issue swing command
     """
 
     def __init__(self) -> None:
@@ -53,6 +53,7 @@ class SwingLogic(Node):
         )  # average change in (x, y) position of the last 5 balls
         self.prev_balls = deque(maxlen=6)
         self.swing_flag = True
+        self.swing_lock_counter = 0
         self.ball_counter = 0  # frames the ball is missing
         self.state = State.SERVE
         # BEGIN_CITATION
@@ -60,7 +61,7 @@ class SwingLogic(Node):
         csv_name = 'ball_vels.csv'
         self.csv_file = open(csv_name, 'w', newline='')
         self.csv_writer = csv.writer(self.csv_file)
-        self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y'])
+        self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y', 'swing'])
         self.get_logger().info(f'Logging ball velocity to {csv_name}')
         # END_CITATION
         self.declare_parameter(
@@ -86,7 +87,7 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'swing_dist',
-            value=300,
+            value=500,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
@@ -115,11 +116,24 @@ class SwingLogic(Node):
                 description='Whether to the replay after a point'
             )
         )
+        self.declare_parameter(
+            'swing_lock_frames',
+            value=5,
+            descriptor=ParameterDescriptor(
+                description='Minimum frames to wait between swings'
+            )
+        )
+        self.declare_parameter(
+            'bounce_dist',
+            value=400,
+            descriptor=ParameterDescriptor(
+                description='Distance to detect a bounce'
+            )
+        )
 
-        self.swing_dist = self.get_parameter('swing_dist').value
 
     def press_a(self):
-        """Presses the 'A' button in the Dolphin Emulator"""
+        """Presses the 'A' button in the Dolphin Emulator."""
         subprocess.run(
             f'echo "PRESS A" > {self.get_parameter("dolphin_path").value}',
             shell=True,
@@ -146,8 +160,6 @@ class SwingLogic(Node):
         if ball == (0, 0):
             self.ball_counter += 1
             # clear deque if ball is missing
-            self.prev_balls.clear()
-            self.get_logger().warn('Ball not found!')
             if self.ball_counter > 60:
                 self.ball_counter = 0
                 self.swing_flag = True
@@ -161,18 +173,12 @@ class SwingLogic(Node):
                     (self.prev_balls[-1][0] - self.prev_balls[0][0]) / 5,
                     (self.prev_balls[-1][1] - self.prev_balls[0][1]) / 5,
                 )
-                self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
-                self.csv_writer.writerow(
-                    [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1]]
-                )
-                self.csv_file.flush()
 
         swing = SwingType()
         swing.timing, swing.direction = 1, 1  # swing on-time, low to high
         swing.power = 1.0
         back_player = (game_state.back_player_x, game_state.back_player_y)
         if back_player == (0, 0):
-            self.get_logger().warn('Back player not found!')
             return
         # front_player = (game_state.front_player_x, game_state.front_player_y)
         # # distance from ball to front player
@@ -186,8 +192,7 @@ class SwingLogic(Node):
             self.get_parameter('max_threshold').value,
             self.ball_vel[1] / self.get_parameter('max_velocity').value,
         )
-
-        if dist2 < threshold and self.swing_flag:
+        if dist2 < self.get_parameter('swing_dist').value and self.swing_flag: # swing if the ball is moving towards the player in the y axis
             # Check if we have a long enough history of frames
             if len(self.prev_balls) == self.prev_balls.maxlen:
                 slope, intercept = np.polyfit(
@@ -217,14 +222,28 @@ class SwingLogic(Node):
                     swing.hand = 0
                     self.swing_pub.publish(swing)
             self.swing_flag = False
+            self.swing_lock_counter = 0
+            
+            self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
+            self.csv_writer.writerow(
+                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], True]
+            )
+            self.csv_file.flush()
+        else:
+            self.csv_writer.writerow(
+                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], False]
+            )
+            self.csv_file.flush()
 
         # reset swing if ball is far enough away and moving up on the screen
         if (
             self.swing_flag == False
             and dist2 > self.get_parameter('reset_dist').value
             and self.ball_vel[1] < 0
+            and self.swing_lock_counter > self.get_parameter("swing_lock_frames").value
         ):
             self.swing_flag = True
+        self.swing_lock_counter += 1
 
 
 def main(args=None):

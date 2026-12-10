@@ -23,8 +23,9 @@ class PlanningScene:
         Initialize the planning scene interface.
 
         Args:
-            node (Node): ROS 2 node used to create the planning scene
-                service client.
+        ----
+        node (Node): ROS 2 node used to create the planning scene
+                     service client.
 
         """
         # Attribute of Planning Scene object that stores reference to PickNode
@@ -41,12 +42,14 @@ class PlanningScene:
         Creates a collision object in the base frame and sends an
         asynchronous request to add it to the MoveIt planning scene.
 
-        Args:
+        Args
+        ----
             name (str): Unique identifier for the collision object.
             position (list[float]): Box center position [x, y, z] in meters.
             size (list[float]): Box dimensions [x, y, z] in meters.
 
-        Returns:
+        Returns
+        -------
             Future: Future containing the ApplyPlanningScene service response.
 
         """
@@ -95,10 +98,12 @@ class PlanningScene:
         Sends an asynchronous request to remove the object identified
         by its name.
 
-        Args:
+        Args
+        ----
             name (str): Identifier of the collision object to remove.
 
-        Returns:
+        Returns
+        -------
             Future: Future containing the ApplyPlanningScene service response.
 
         """
@@ -129,11 +134,13 @@ class PlanningScene:
         Sends an asynchronous planning scene update to attach the
         specified object to a robot link and allow contact with that link.
 
-        Args:
+        Args
+        ----
             name (str): Identifier of the collision object to attach.
             link_name (str): Name of the robot link receiving the object.
 
-        Returns:
+        Returns
+        -------
             Future: Future containing the ApplyPlanningScene service response.
 
         """
@@ -161,11 +168,13 @@ class PlanningScene:
         Sends an asynchronous planning scene update to remove the
         specified object from the robot's attached collision objects.
 
-        Args:
+        Args
+        ----
             name (str): Identifier of the collision object to detach.
             link_name (str): Name of the robot link holding the object.
 
-        Returns:
+        Returns
+        -------
             Future: Future containing the ApplyPlanningScene service response.
 
         """
@@ -193,12 +202,14 @@ class PlanningScene:
         Reads the box_names parameter and retrieves the position and size
         of each box. Adds each box to the planning scene asynchronously.
 
-        Expected parameters:
+        Expected parameters
+        -------------------
             box_names: List of collision object names.
             <name>.position: Box center position [x, y, z].
             <name>.size: Box dimensions [x, y, z].
 
-        Returns:
+        Returns
+        -------
             list[Future]: Futures for the individual ApplyPlanningScene
                 service requests.
 

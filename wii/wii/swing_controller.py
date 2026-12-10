@@ -17,7 +17,7 @@ class SwingController(Node):
         # Constants
         self.scaling_factor = self.declare_parameter('scaling_factor', 0.9).value
 
-        self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 0)
+        self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 1)
 
     async def return_to_ready(self, power):
         self.get_logger().info('Returning to ready position')
