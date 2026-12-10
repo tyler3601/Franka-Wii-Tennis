@@ -60,7 +60,7 @@ class SwingLogic(Node):
         csv_name = 'ball_vels.csv'
         self.csv_file = open(csv_name, 'w', newline='')
         self.csv_writer = csv.writer(self.csv_file)
-        self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y'])
+        self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y', 'swing'])
         self.get_logger().info(f'Logging ball velocity to {csv_name}')
         # END_CITATION
         self.declare_parameter(
@@ -86,7 +86,7 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'swing_dist',
-            value=300,
+            value=500,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
@@ -146,8 +146,6 @@ class SwingLogic(Node):
         if ball == (0, 0):
             self.ball_counter += 1
             # clear deque if ball is missing
-            self.prev_balls.clear()
-            self.get_logger().warn('Ball not found!')
             if self.ball_counter > 60:
                 self.ball_counter = 0
                 self.swing_flag = True
@@ -161,7 +159,6 @@ class SwingLogic(Node):
                     (self.prev_balls[-1][0] - self.prev_balls[0][0]) / 5,
                     (self.prev_balls[-1][1] - self.prev_balls[0][1]) / 5,
                 )
-                self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
                 self.csv_writer.writerow(
                     [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1]]
                 )
@@ -172,7 +169,6 @@ class SwingLogic(Node):
         swing.power = 1.0
         back_player = (game_state.back_player_x, game_state.back_player_y)
         if back_player == (0, 0):
-            self.get_logger().warn('Back player not found!')
             return
         # front_player = (game_state.front_player_x, game_state.front_player_y)
         # # distance from ball to front player
@@ -187,7 +183,7 @@ class SwingLogic(Node):
             self.ball_vel[1] / self.get_parameter('max_velocity').value,
         )
 
-        if dist2 < threshold and self.swing_flag:
+        if dist2 < self.swing_dist and self.swing_flag:
             # Check if we have a long enough history of frames
             if len(self.prev_balls) == self.prev_balls.maxlen:
                 slope, intercept = np.polyfit(
@@ -217,6 +213,8 @@ class SwingLogic(Node):
                     swing.hand = 0
                     self.swing_pub.publish(swing)
             self.swing_flag = False
+            
+            self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
 
         # reset swing if ball is far enough away and moving up on the screen
         if (
