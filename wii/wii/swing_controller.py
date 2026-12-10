@@ -5,6 +5,7 @@ import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
+
 from wii_interfaces.msg import SwingType
 
 
@@ -16,7 +17,7 @@ class SwingController(Node):
         # Constants
         self.scaling_factor = self.declare_parameter('scaling_factor', 0.9).value
 
-        self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 0)
+        self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 1)
 
     async def return_to_ready(self, power):
         self.get_logger().info('Returning to ready position')
@@ -62,8 +63,8 @@ class SwingController(Node):
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_joint1', 'fer_joint2', 'fer_joint3', 'fer_joint4',
                                  'fer_joint5', 'fer_joint6', 'fer_joint7']
-        goal_joint_state.position = [joint1, -0.7853981633974483, 0.0, joint4,
-                                     joint5, 1.5707963267948966, joint7]
+        goal_joint_state.position = [joint1, -0.7853981633974483, 0.0,
+                                     joint4, joint5, 1.5707963267948966, joint7]
         await self.mpi.motion_planning.plan_start_to_end(
             goal_joint_state, execute=True, group='fer_arm'
         )

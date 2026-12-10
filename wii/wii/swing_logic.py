@@ -1,9 +1,11 @@
-from collections import deque
-from enum import auto, Enum
+import csv
 import math
 import subprocess
 import sys
 import time
+from collections import deque
+from datetime import datetime
+from enum import Enum, auto
 
 import numpy as np
 import rclpy
@@ -45,12 +47,23 @@ class SwingLogic(Node):
         super().__init__('swing_logic')
         self.create_subscription(GameState, '/game_state', self.receive_state, 10)
         self.swing_pub = self.create_publisher(SwingType, '/swing', 10)
-        self.ball_vel = [0.0, 0.0]
-        self.prev_balls: deque[tuple[float, float]] = deque()
+        self.ball_vel = (
+            0.0,
+            0.0,
+        )  # average change in (x, y) position of the last 5 balls
+        self.prev_balls = deque(maxlen=6)
         self.swing_flag = True
-        self.missing_count = 0  # frames the ball is missing
-        self.ball_counter = 0
+        self.swing_lock_counter = 0
+        self.ball_counter = 0  # frames the ball is missing
         self.state = State.SERVE
+        # BEGIN_CITATION
+        # CSV log of ball velocity, one file per run
+        csv_name = 'ball_vels.csv'
+        self.csv_file = open(csv_name, 'w', newline='')
+        self.csv_writer = csv.writer(self.csv_file)
+        self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y', 'swing'])
+        self.get_logger().info(f'Logging ball velocity to {csv_name}')
+        # END_CITATION
         self.declare_parameter(
             'swing_cd',
             value=2,
@@ -74,128 +87,173 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'swing_dist',
-            value=300,
+            value=500,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
         )
+        self.declare_parameter(
+            'min_threshold',
+            value=200,
+            descriptor=ParameterDescriptor(description='Minimum threshold'),
+        )
+        self.declare_parameter(
+            'max_threshold',
+            value=500,
+            descriptor=ParameterDescriptor(description='Maximum threshold'),
+        )
+        self.declare_parameter(
+            'max_velocity',
+            value=75,
+            descriptor=ParameterDescriptor(
+                description='maximum y velocity for dynamic swing threshold distance'
+            ),
+        )
+        self.declare_parameter(
+            'skip_replay',
+            value=True,
+            descriptor=ParameterDescriptor(
+                description='Whether to the replay after a point'
+            )
+        )
+        self.declare_parameter(
+            'swing_lock_frames',
+            value=5,
+            descriptor=ParameterDescriptor(
+                description='Minimum frames to wait between swings'
+            )
+        )
+        self.declare_parameter(
+            'bounce_dist',
+            value=400,
+            descriptor=ParameterDescriptor(
+                description='Distance to detect a bounce'
+            )
+        )
 
-        self.swing_dist = self.get_parameter('swing_dist').value
 
     def press_a(self):
         """Presses the 'A' button in the Dolphin Emulator."""
         subprocess.run(
-            f'echo "PRESS A" > '
-            f'{self.get_parameter("dolphin_path").get_parameter_value().string_value}',
+            f'echo "PRESS A" > {self.get_parameter("dolphin_path").value}',
             shell=True,
         )
         time.sleep(0.01)
         subprocess.run(
-            f'echo "RELEASE A" > '
-            f'{self.get_parameter("dolphin_path").get_parameter_value().string_value}',
+            f'echo "RELEASE A" > {self.get_parameter("dolphin_path").value}',
             shell=True,
         )
 
+    def lerp(self, a, b, t):
+        return a + t * (b - a)
+
     def receive_state(self, game_state):
-        """Read game_state frame and decides what actions to make."""
-        # Press A if the game is in the replay mode
-        if game_state.replay_detected:
+        """Read game_state frame and decides what actions to make"""
+        # Press A if the game is in the replay mode and you want to skip the replays
+        if game_state.replay_detected and self.get_parameter('skip_replay'):
+            self.get_logger().debug('Pressing A to serve')
             self.press_a()
             return
 
         ball = (game_state.ball_x, game_state.ball_y)
-        # press A if the ball is not detected for 30 frames in a row
-        if ball != (0, 0):
+        # press A if the ball is not detected for 60 frames in a row
+        if ball == (0, 0):
             self.ball_counter += 1
-            if self.ball_counter > 30:
+            # clear deque if ball is missing
+            if self.ball_counter > 60:
                 self.ball_counter = 0
+                self.swing_flag = True
                 self.press_a()
+            return
         else:
             self.ball_counter = 0
+            self.prev_balls.append(ball)  # add new frame
+            if len(self.prev_balls) == self.prev_balls.maxlen:
+                self.ball_vel = (
+                    (self.prev_balls[-1][0] - self.prev_balls[0][0]) / 5,
+                    (self.prev_balls[-1][1] - self.prev_balls[0][1]) / 5,
+                )
 
         swing = SwingType()
         swing.timing, swing.direction = 1, 1  # swing on-time, low to high
         swing.power = 1.0
         back_player = (game_state.back_player_x, game_state.back_player_y)
-
+        if back_player == (0, 0):
+            return
         # front_player = (game_state.front_player_x, game_state.front_player_y)
         # # distance from ball to front player
         # dist1 = math.dist(ball, back_player)
 
-        # distance from ball to back player
+        # Euclidean distance from ball to back player in screen pixels
         dist2 = math.dist(ball, back_player)
 
-        if ball != (0, 0):  # If the ball is detected, then store it's current location
-            if len(self.prev_balls) < 5:
-                self.prev_balls.append(ball)
-            else:  # If we have previously already stored 5 frames, pop the oldest,  add a new one
-                self.prev_balls.popleft()  # Remove the oldest frame
-                self.prev_balls.append(ball)  # add new frame
-                self.ball_vel[1] = (
-                    (self.prev_balls[4][1] - self.prev_balls[3][1])
-                    + (self.prev_balls[3][1] - self.prev_balls[2][1])
-                    + (self.prev_balls[2][1] - self.prev_balls[1][1])
-                    + (self.prev_balls[1][1] - self.prev_balls[0][1])
-                ) / 4
-                self.get_logger().info(f'Ball Velocity: {self.ball_vel[1]}')
-                if self.ball_vel[1] > 50.0:
-                    self.swing_dist = 400
-                if self.ball_vel[1] > 100.0:
-                    self.swing_dist = 500
-        else:
-            self.missing_count += 1
+        threshold = self.lerp(
+            self.get_parameter('min_threshold').value,
+            self.get_parameter('max_threshold').value,
+            self.ball_vel[1] / self.get_parameter('max_velocity').value,
+        )
+        if dist2 < self.get_parameter('swing_dist').value and self.swing_flag: # swing if the ball is moving towards the player in the y axis
+            # Check if we have a long enough history of frames
+            if len(self.prev_balls) == self.prev_balls.maxlen:
+                slope, intercept = np.polyfit(
+                    [b[0] for b in self.prev_balls],
+                    [b[1] for b in self.prev_balls],
+                    1,
+                )
+                y_coord = back_player[1]
+                # Find the projected position of the ball at the player's y position
+                predicted_x = (y_coord - intercept) / slope
+                actual_x = back_player[0]
 
-        if ball != (0, 0) and back_player != (0, 0) and not game_state.replay_detected:
-            if dist2 < self.swing_dist and self.swing_flag:
-                # Check if we have a long enough history of frames
-                if len(self.prev_balls) == 5:
-                    slope, intercept = np.polyfit(
-                        [b[0] for b in self.prev_balls],
-                        [b[1] for b in self.prev_balls],
-                        1,
-                    )
-                    y_coord = back_player[1]
-                    # Find the projected position of the ball at the player's y position
-                    predicted_x = (y_coord - intercept) / slope
-                    actual_x = back_player[0]
-
-                    if predicted_x < actual_x:
-                        swing.hand = 1
-                        self.swing_pub.publish(swing)
-                    else:
-                        swing.hand = 0
-                        self.swing_pub.publish(swing)
-
+                if predicted_x < actual_x:
+                    swing.hand = 1
+                    self.swing_pub.publish(swing)
                 else:
-                    # backhand
-                    if ball[0] < back_player[0]:
-                        swing.hand = 1
-                        self.swing_pub.publish(swing)
-                    # forehand
-                    else:
-                        swing.hand = 0
-                        self.swing_pub.publish(swing)
-                self.swing_flag = False
-                self.previous_5_frames = []
-                self.swing_dist = 300
+                    swing.hand = 0
+                    self.swing_pub.publish(swing)
 
-            if (
-                self.swing_flag is False
-                and dist2 > self.get_parameter('reset_dist').value
-            ):
-                self.swing_flag = True
-                self.missing_count = 0
+            else:
+                # backhand
+                if ball[0] < back_player[0]:
+                    swing.hand = 1
+                    self.swing_pub.publish(swing)
+                # forehand
+                else:
+                    swing.hand = 0
+                    self.swing_pub.publish(swing)
+            self.swing_flag = False
+            self.swing_lock_counter = 0
+            
+            self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
+            self.csv_writer.writerow(
+                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], True]
+            )
+            self.csv_file.flush()
+        else:
+            self.csv_writer.writerow(
+                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], False]
+            )
+            self.csv_file.flush()
 
-        if self.missing_count == 100:  # Soft lock prevention
+        # reset swing if ball is far enough away and moving up on the screen
+        if (
+            self.swing_flag == False
+            and dist2 > self.get_parameter('reset_dist').value
+            and self.ball_vel[1] < 0
+            and self.swing_lock_counter > self.get_parameter("swing_lock_frames").value
+        ):
             self.swing_flag = True
-            self.missing_count = 0
+        self.swing_lock_counter += 1
 
 
 def main(args=None):
     try:
         with rclpy.init(args=args):
             node = SwingLogic()
-            rclpy.spin(node)
+            try:
+                rclpy.spin(node)
+            finally:
+                node.csv_file.close()
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
 
