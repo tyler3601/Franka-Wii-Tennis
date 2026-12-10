@@ -100,10 +100,10 @@ class SwingLogic(Node):
             value=500,
             descriptor=ParameterDescriptor(description='Maximum threshold'),
         )
-        self.declare_paremeter(
+        self.declare_parameter(
             'max_velocity',
             value=75,
-            decriptor=ParameterDescriptor(
+            descriptor=ParameterDescriptor(
                 description='maximum y velocity for dynamic swing threshold distance'
             ),
         )
