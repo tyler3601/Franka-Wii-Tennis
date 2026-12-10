@@ -11,3 +11,8 @@ with UserNode
 - Asked ChatGPT to help convert ros2 example action code to async version
 - Asked ChatGPT to write all of the docstrings for motion_planning.py, robot_state.py, and pick_node.py
 - Asked ChatGPT to write test_integration.py (going to rewrite it by hand)
+
+[3] Claude Opus 5.5, Anthropic, Used on 12/09/2026.
+- Asked Claude to change swing_controller.py to plan every swing and return trajectory once at startup and execute the stored trajectories, without changing the motion_planning package
+- Claude wrote the plan caching, trajectory time scaling for power, busy flag, and reentrant subscription so swings do not queue up
+- Asked Claude to combine the screen warp into the YOLO image_detection node and compute the perspective matrix only once; Claude wrote screen_warp.py (screen detection, corner ordering, saved perspective matrix) and the warp code in image_detection.py and screen_projector.py

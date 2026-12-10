@@ -6,8 +6,10 @@ from cv_bridge import CvBridge
 
 import rclpy
 from rclpy.node import Node
-from sensor_msgs.msg import Image
+from rclpy.qos import QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import CompressedImage, Image
 from ultralytics import YOLO
+from wii.screen_warp import ScreenWarp
 from wii_interfaces.msg import GameState
 # import numpy as np
 # import time
@@ -19,16 +21,28 @@ class YoloNode(Node):
     """
     Use Yolo to identify scene objects.
 
+    The raw camera image is warped to a front-on view of the TV screen before
+    detection. The screen is found once at startup, and the same perspective
+    matrix is reused for every frame after that.
+
     Subscribes
     ----------
-    image (sensor_msgs/msg/Image) - The input image.
+    image_raw (sensor_msgs/msg/Image) - The raw camera image.
 
     Publishes
     ---------
     new_image (sensor_msgs/msg/Image) - The image with the detections.
+    image (sensor_msgs/msg/Image) - The warped screen image (only if subscribed).
+    image/compressed (sensor_msgs/msg/CompressedImage) - The warped screen image, compressed
+        (only if subscribed).
+    debug (sensor_msgs/msg/Image) - The camera image with the detected screen outlined
+        (only if subscribed).
 
     Parameters
     ----------
+    warp_screen (bool) - Whether to warp the camera image to the TV screen. Set false
+                         when the input is already a front-on screen image.
+    screen_min_area (int) - Minimum contour area in pixels to accept as the TV screen.
     model (string) - The Yolo model to use:
                      see docs.ultralytics.org for available values.
                      Default is yolo11n.pt.
@@ -50,7 +64,18 @@ class YoloNode(Node):
         self.two_player = self.declare_parameter('two_player', False)
 
         self.model = YOLO(self.get_parameter('model').get_parameter_value().string_value)
-        self.create_subscription(Image, 'image', self.yolo_callback, 1)
+        # BEGIN_CITATION [3]
+        self.warp_screen = self.declare_parameter('warp_screen', True).value
+        self.screen = ScreenWarp(self.declare_parameter('screen_min_area', 800000).value)
+        # Keep only the newest frame so detection never works on a stale queued frame
+        self.create_subscription(
+            Image, 'image_raw', self.yolo_callback,
+            QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+        )
+        self.warped_pub = self.create_publisher(Image, 'image', 10)
+        self.warped_compressed_pub = self.create_publisher(CompressedImage, 'image/compressed', 10)
+        self.debug_pub = self.create_publisher(Image, 'debug', 10)
+        # END_CITATION
         self.image_pub = self.create_publisher(Image, 'new_image', 10)
         self.game_state_pub = self.create_publisher(GameState, '/game_state', 10)
 
@@ -94,10 +119,49 @@ class YoloNode(Node):
         # Call yolo model function with this frame
         self.yolo_callback(img_msg)
 
+    # BEGIN_CITATION [3]
+    def warp_to_screen(self, cv_image):
+        """
+        Warp the camera image to the TV screen.
+
+        Until the screen is found, this tries to find it in each frame and
+        returns None. After that, it only applies the saved perspective matrix.
+
+        :returns: The warped image, or None if the screen has not been found yet.
+        """
+        if not self.screen.calibrated:
+            tv_screen = self.screen.find_screen(cv_image)
+            if self.screen.calibrate(tv_screen, cv_image.shape):
+                self.get_logger().info('Screen Detected!')
+            else:
+                self.get_logger().info('Looking for the TV screen...', throttle_duration_sec=2.0)
+            if self.debug_pub.get_subscription_count() > 0:
+                if tv_screen is not None:
+                    cv2.drawContours(cv_image, [tv_screen], -1, (0, 255, 0), 3)
+                self.debug_pub.publish(self.bridge.cv2_to_imgmsg(cv_image, encoding='bgr8'))
+            return None
+
+        warped = self.screen.warp(cv_image)
+        if self.warped_pub.get_subscription_count() > 0:
+            self.warped_pub.publish(self.bridge.cv2_to_imgmsg(warped, encoding='bgr8'))
+        if self.warped_compressed_pub.get_subscription_count() > 0:
+            self.warped_compressed_pub.publish(self.bridge.cv2_to_compressed_imgmsg(warped))
+        if self.debug_pub.get_subscription_count() > 0:
+            cv2.drawContours(cv_image, [self.screen.screen], -1, (0, 255, 0), 3)
+            self.debug_pub.publish(self.bridge.cv2_to_imgmsg(cv_image, encoding='bgr8'))
+        return warped
+    # END_CITATION
+
     def yolo_callback(self, image):
         """Identify all the objects in the scene."""
         # Convert to OpenCV
         cv_image = self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8')
+        # BEGIN_CITATION [3]
+        if self.warp_screen:
+            cv_image = self.warp_to_screen(cv_image)
+            if cv_image is None:
+                return
+        # END_CITATION
         height, width = cv_image.shape[:2]
         # crop_row_start = int(height * 0.6)
         # bottom_image = cv_image[crop_row_start:, :].copy()

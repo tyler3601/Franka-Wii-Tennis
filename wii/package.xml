@@ -13,6 +13,7 @@
   <exec_depend>tf2_ros_py</exec_depend>
   <exec_depend>v4l2_camera</exec_depend>
   <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>moveit_msgs</exec_depend>
   <exec_depend>librealsense2</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
