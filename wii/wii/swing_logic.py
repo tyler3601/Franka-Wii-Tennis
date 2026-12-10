@@ -46,7 +46,7 @@ class SwingLogic(Node):
         self.create_subscription(GameState, '/game_state', self.receive_state, 10)
         self.swing_pub = self.create_publisher(SwingType, '/swing', 10)
         self.ball_vel = [0.0, 0.0]
-        self.prev_balls = deque()
+        self.prev_balls: deque[tuple[float, float]] = deque()
         self.swing_flag = True
         self.missing_count = 0  # frames the ball is missing
         self.ball_counter = 0

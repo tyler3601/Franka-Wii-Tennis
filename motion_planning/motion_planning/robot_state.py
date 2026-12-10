@@ -8,8 +8,7 @@ from sensor_msgs.msg import JointState
 
 class RobotState:
     """
-    Provides access to the robot's current state and performs forward and
-    inverse kinematics calculations using MoveIt 2.
+    Provides access to the robot's current state and kinematics calculations.
 
     Subscribes to the /joint_states topic to maintain an updated copy of the
     robot's joint configuration. Creates service clients for retrieving the
@@ -19,6 +18,7 @@ class RobotState:
     The class provides functionality for retrieving the current robot state,
     obtaining the end-effector pose, and calculating joint configurations
     corresponding to desired end-effector poses.
+
     """
 
     def __init__(self, node: Node):

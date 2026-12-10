@@ -102,7 +102,6 @@ class YoloNode(Node):
         # crop_row_start = int(height * 0.6)
         # bottom_image = cv_image[crop_row_start:, :].copy()
 
-
         # TEMPLATE DETECTION #
         threshold = 0.7
         max_val_replay = 0.0
