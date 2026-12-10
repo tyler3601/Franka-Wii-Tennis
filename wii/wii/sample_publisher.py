@@ -15,6 +15,7 @@ class SamplePublisher(Node):
         self.timer = self.create_timer(5.0, self.publish_swing)
 
     def publish_swing(self):
+        """Publish a random swing command to test kinematics."""
         msg = SwingType()
         msg.timing = random.choice([0, 1, 2])
         msg.direction = random.choice([0, 1, 2])

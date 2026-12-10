@@ -20,6 +20,7 @@ class SwingController(Node):
         self.sub = self.create_subscription(SwingType, 'swing', self.receive_command, 1)
 
     async def return_to_ready(self, power):
+        """Return the robot to the ready position."""
         self.get_logger().info('Returning to ready position')
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_joint1', 'fer_joint2', 'fer_joint3', 'fer_joint4',
@@ -31,6 +32,7 @@ class SwingController(Node):
         )
 
     async def swing(self, timing, direction, hand, power):
+        """Execute a swing, then returns to ready position."""
         if direction == 0:  # Low to High
             joint4 = -2.0071319490192345
             joint5 = 0.523599

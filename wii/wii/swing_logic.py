@@ -1,11 +1,11 @@
+from collections import deque
 import csv
+from datetime import datetime
+from enum import auto, Enum
 import math
 import subprocess
 import sys
 import time
-from collections import deque
-from datetime import datetime
-from enum import Enum, auto
 
 import numpy as np
 import rclpy
@@ -51,7 +51,7 @@ class SwingLogic(Node):
             0.0,
             0.0,
         )  # average change in (x, y) position of the last 5 balls
-        self.prev_balls = deque(maxlen=6)
+        self.prev_balls: deque[tuple[float, float]] = deque(maxlen=6)
         self.swing_flag = True
         self.swing_lock_counter = 0
         self.ball_counter = 0  # frames the ball is missing
@@ -159,7 +159,6 @@ class SwingLogic(Node):
             self.swing_dist = self.get_parameter('swing_dist').value
             self.reset_dist = self.get_parameter('reset_dist').value
 
-
     def press_a(self):
         """Presses the 'A' button in the Dolphin Emulator."""
         subprocess.run(
@@ -176,7 +175,7 @@ class SwingLogic(Node):
         return a + t * (b - a)
 
     def receive_state(self, game_state):
-        """Read game_state frame and decides what actions to make"""
+        """Read game_state frame and decides what actions to make."""
         # Press A if the game is in the replay mode and you want to skip the replays
         if game_state.replay_detected and self.get_parameter('skip_replay'):
             self.get_logger().debug('Pressing A to serve')
@@ -215,13 +214,12 @@ class SwingLogic(Node):
         # Euclidean distance from ball to back player in screen pixels
         dist2 = math.dist(ball, back_player)
 
-        threshold = self.lerp(
-            self.get_parameter('min_threshold').value,
-            self.get_parameter('max_threshold').value,
-            self.ball_vel[1] / self.get_parameter('max_velocity').value,
-        )
-
-        if dist2 < self.swing_dist and self.swing_flag: # swing if the ball is moving towards the player in the y axis
+        # threshold = self.lerp(
+        #     self.get_parameter('min_threshold').value,
+        #     self.get_parameter('max_threshold').value,
+        #     self.ball_vel[1] / self.get_parameter('max_velocity').value,
+        # )
+        if dist2 < self.get_parameter('swing_dist').value and self.swing_flag:
             # Check if we have a long enough history of frames
             if len(self.prev_balls) == self.prev_balls.maxlen:
                 slope, intercept = np.polyfit(
@@ -252,7 +250,7 @@ class SwingLogic(Node):
                     self.swing_pub.publish(swing)
             self.swing_flag = False
             self.swing_lock_counter = 0
-            
+
             self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
             self.csv_writer.writerow(
                 [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], True]
@@ -266,10 +264,10 @@ class SwingLogic(Node):
 
         # reset swing if ball is far enough away and moving up on the screen
         if (
-            self.swing_flag == False
-            and dist2 > self.reset_dist
+            self.swing_flag is False
+            and dist2 > self.get_parameter('reset_dist').value
             and self.ball_vel[1] < 0
-            and self.swing_lock_counter > self.get_parameter("swing_lock_frames").value
+            and self.swing_lock_counter > self.get_parameter('swing_lock_frames').value
         ):
             self.swing_flag = True
         self.swing_lock_counter += 1

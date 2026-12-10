@@ -29,6 +29,7 @@ class ScreenProjector(Node):
         self.model = YOLO('yolo11n.pt')
 
     def receive_image(self, image):
+        """Receives image from camera, corrects perspective, publishes corrected image."""
         cv_image = self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8')
 
         # input_pts = np.float32([[50, 90], [50, 930], [1800, 930], [1800, 90]])
