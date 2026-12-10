@@ -1,10 +1,14 @@
-import rclpy
-from rclpy.node import Node
 import random
-from wii_interfaces.msg import SwingType
+import sys
+
+import rclpy
 from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from wii_interfaces.msg import SwingType
+
 
 class TestPublisher(Node):
+
     def __init__(self):
         super().__init__('test_publisher')
         self.publisher_ = self.create_publisher(SwingType, 'swing', 10)
@@ -18,6 +22,7 @@ class TestPublisher(Node):
         msg.hand = random.choice([0, 1])
         self.publisher_.publish(msg)
         self.get_logger().info(f'Publishing: {msg}')
+
 
 def main(args=None):
     try:

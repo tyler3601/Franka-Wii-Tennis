@@ -73,11 +73,13 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'swing_dist',
-            value=500,
+            value=300,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
         )
+
+        self.swing_dist = self.get_parameter("swing_dist").value
 
     def press_a(self):
         """Presses the 'A' button in the Dolphin Emulator"""
@@ -126,13 +128,17 @@ class SwingLogic(Node):
             else:  # If we have previously already stored 5 frames, pop the oldest one and add a new one
                 self.prev_balls.popleft()  # Remove the oldest frame
                 self.prev_balls.append(ball)  # add new frame
-                self.ball_vel[1] = self.prev_balls[4][1] - self.prev_balls[3][1]
+                self.ball_vel[1] = (self.prev_balls[4][1] - self.prev_balls[3][1]) + (self.prev_balls[3][1] - self.prev_balls[2][1]) + (self.prev_balls[2][1] - self.prev_balls[1][1]) + (self.prev_balls[1][1] - self.prev_balls[0][1]) / 4
                 self.get_logger().info(f"Ball Velocity: {self.ball_vel[1]}")
+                if self.ball_vel[1] > 50.0:
+                    self.swing_dist =400
+                if self.ball_vel[1] > 100.0:
+                    self.swing_dist = 500
         else:
             self.missing_count += 1
 
         if ball != (0, 0) and back_player != (0, 0) and not game_state.replay_detected:
-            if dist2 < self.get_parameter('swing_dist').value and self.swing_flag:
+            if dist2 < self.swing_dist and self.swing_flag:
                 # Check if we have a long enough history of frames
                 if len(self.prev_balls) == 5:
                     slope, intercept = np.polyfit(
@@ -162,6 +168,8 @@ class SwingLogic(Node):
                         swing.hand = 0
                         self.swing_pub.publish(swing)
                 self.swing_flag = False
+                self.previous_5_frames = []
+                self.swing_dist = 300
 
             if (
                 self.swing_flag == False
