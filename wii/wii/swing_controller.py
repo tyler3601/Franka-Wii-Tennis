@@ -68,9 +68,9 @@ class SwingController(Node):
             goal_joint_state, execute=True, group='fer_arm'
         )
         await self.return_to_ready(power)
-    
+
     async def receive_command(self, msg):
-        self.get_logger().info("Received swing command")
+        self.get_logger().info('Received swing command')
         await self.swing(msg.timing, msg.direction, msg.hand, msg.power)
 
 
