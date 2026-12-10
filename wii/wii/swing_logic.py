@@ -154,7 +154,7 @@ class SwingLogic(Node):
         if self.get_parameter('two_player').value:
             self.swing_dist = self.get_parameter('swing_dist_2_player').value
             self.reset_dist = self.get_parameter('reset_dist_2_player').value
-            self.get_logger().info("TWO PLAYER")
+            self.get_logger().info('TWO PLAYER')
         else:
             self.swing_dist = self.get_parameter('swing_dist').value
             self.reset_dist = self.get_parameter('reset_dist').value
