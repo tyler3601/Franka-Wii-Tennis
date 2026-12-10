@@ -10,6 +10,6 @@
   </include>
 
   <node pkg="wii" exec="swing_logic" output="screen">
-
+    <param name="two_player" value="$(var 2_player)" />
   </node>
 </launch>

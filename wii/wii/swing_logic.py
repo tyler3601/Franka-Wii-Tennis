@@ -65,6 +65,13 @@ class SwingLogic(Node):
         self.get_logger().info(f'Logging ball velocity to {csv_name}')
         # END_CITATION
         self.declare_parameter(
+            'two_player',
+            value=False,
+            descriptor=ParameterDescriptor(
+                description='if the game is two player'
+            ),
+        )
+        self.declare_parameter(
             'swing_cd',
             value=2,
             descriptor=ParameterDescriptor(
@@ -86,8 +93,22 @@ class SwingLogic(Node):
             ),
         )
         self.declare_parameter(
+            'reset_dist_2_player',
+            value=475,
+            descriptor=ParameterDescriptor(
+                description='Minimum distance ball must be after swing to be ready to swing again'
+            ),
+        )
+        self.declare_parameter(
             'swing_dist',
             value=500,
+            descriptor=ParameterDescriptor(
+                description='Ball distance threshold to swing'
+            ),
+        )
+        self.declare_parameter(
+            'swing_dist_2_player',
+            value=400,
             descriptor=ParameterDescriptor(
                 description='Ball distance threshold to swing'
             ),
@@ -130,6 +151,13 @@ class SwingLogic(Node):
                 description='Distance to detect a bounce'
             )
         )
+        if self.get_parameter('two_player').value:
+            self.swing_dist = self.get_parameter('swing_dist_2_player').value
+            self.reset_dist = self.get_parameter('reset_dist_2_player').value
+            self.get_logger().info("TWO PLAYER")
+        else:
+            self.swing_dist = self.get_parameter('swing_dist').value
+            self.reset_dist = self.get_parameter('reset_dist').value
 
 
     def press_a(self):
@@ -192,7 +220,8 @@ class SwingLogic(Node):
             self.get_parameter('max_threshold').value,
             self.ball_vel[1] / self.get_parameter('max_velocity').value,
         )
-        if dist2 < self.get_parameter('swing_dist').value and self.swing_flag: # swing if the ball is moving towards the player in the y axis
+
+        if dist2 < self.swing_dist and self.swing_flag: # swing if the ball is moving towards the player in the y axis
             # Check if we have a long enough history of frames
             if len(self.prev_balls) == self.prev_balls.maxlen:
                 slope, intercept = np.polyfit(
@@ -238,7 +267,7 @@ class SwingLogic(Node):
         # reset swing if ball is far enough away and moving up on the screen
         if (
             self.swing_flag == False
-            and dist2 > self.get_parameter('reset_dist').value
+            and dist2 > self.reset_dist
             and self.ball_vel[1] < 0
             and self.swing_lock_counter > self.get_parameter("swing_lock_frames").value
         ):
