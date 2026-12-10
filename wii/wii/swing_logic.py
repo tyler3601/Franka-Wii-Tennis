@@ -53,6 +53,7 @@ class SwingLogic(Node):
         )  # average change in (x, y) position of the last 5 balls
         self.prev_balls = deque(maxlen=6)
         self.swing_flag = True
+        self.swing_lock_counter = 0
         self.ball_counter = 0  # frames the ball is missing
         self.state = State.SERVE
         # BEGIN_CITATION
@@ -115,8 +116,21 @@ class SwingLogic(Node):
                 description='Whether to the replay after a point'
             )
         )
+        self.declare_parameter(
+            'swing_lock_frames',
+            value=5,
+            descriptor=ParameterDescriptor(
+                description='Minimum frames to wait between swings'
+            )
+        )
+        self.declare_parameter(
+            'bounce_dist',
+            value=400,
+            descriptor=ParameterDescriptor(
+                description='Distance to detect a bounce'
+            )
+        )
 
-        self.swing_dist = self.get_parameter('swing_dist').value
 
     def press_a(self):
         """Presses the 'A' button in the Dolphin Emulator"""
@@ -178,8 +192,7 @@ class SwingLogic(Node):
             self.get_parameter('max_threshold').value,
             self.ball_vel[1] / self.get_parameter('max_velocity').value,
         )
-
-        if dist2 < self.swing_dist and self.swing_flag:
+        if dist2 < self.get_parameter('swing_dist').value and self.swing_flag: # swing if the ball is moving towards the player in the y axis
             # Check if we have a long enough history of frames
             if len(self.prev_balls) == self.prev_balls.maxlen:
                 slope, intercept = np.polyfit(
@@ -209,6 +222,7 @@ class SwingLogic(Node):
                     swing.hand = 0
                     self.swing_pub.publish(swing)
             self.swing_flag = False
+            self.swing_lock_counter = 0
             
             self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
             self.csv_writer.writerow(
@@ -226,8 +240,10 @@ class SwingLogic(Node):
             self.swing_flag == False
             and dist2 > self.get_parameter('reset_dist').value
             and self.ball_vel[1] < 0
+            and self.swing_lock_counter > self.get_parameter("swing_lock_frames").value
         ):
             self.swing_flag = True
+        self.swing_lock_counter += 1
 
 
 def main(args=None):

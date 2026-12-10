@@ -142,8 +142,8 @@ class MotionPlanner:
         # Not sure what this means yet, it's what the Rviz moveit extension uses though!
         motion_plan_request.pipeline_id = 'ompl'
         # Other constants
-        motion_plan_request.max_velocity_scaling_factor = scaling_factor
-        motion_plan_request.max_acceleration_scaling_factor = scaling_factor
+        motion_plan_request.max_velocity_scaling_factor = 1.0
+        motion_plan_request.max_acceleration_scaling_factor = 1.0
         motion_plan_request.max_cartesian_speed = scaling_factor
         motion_plan_request.smoothness_level = 0.0
         # Change the starting joint state if user provides one
