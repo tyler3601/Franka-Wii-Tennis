@@ -145,6 +145,8 @@ class SwingLogic(Node):
         # press A if the ball is not detected for 60 frames in a row
         if ball == (0, 0):
             self.ball_counter += 1
+            # clear deque if ball is missing
+            self.prev_balls.clear()
             self.get_logger().warn('Ball not found!')
             if self.ball_counter > 60:
                 self.ball_counter = 0
