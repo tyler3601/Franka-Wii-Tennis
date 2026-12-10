@@ -62,11 +62,16 @@ class SwingController(Node):
         goal_joint_state = JointState()
         goal_joint_state.name = ['fer_joint1', 'fer_joint2', 'fer_joint3', 'fer_joint4',
                                  'fer_joint5', 'fer_joint6', 'fer_joint7']
-        goal_joint_state.position = [joint1, -1.5707963267948966, 0.0, joint4,
+        goal_joint_state.position = [joint1, -0.7853981633974483, 0.0, joint4,
                                      joint5, 1.5707963267948966, joint7]
         await self.mpi.motion_planning.plan_start_to_end(
             goal_joint_state, execute=True, group='fer_arm'
         )
+        await self.return_to_ready(power)
+    
+    async def receive_command(self, msg):
+        self.get_logger().info("Received swing command")
+        await self.swing(msg.timing, msg.direction, msg.hand, msg.power)
 
 
 def main(args=None):

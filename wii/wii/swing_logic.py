@@ -1,9 +1,9 @@
+from collections import deque
+from enum import auto, Enum
+import math
 import subprocess
 import sys
 import time
-import math
-from collections import deque
-from enum import Enum, auto
 
 import numpy as np
 import rclpy
@@ -36,7 +36,8 @@ class SwingLogic(Node):
         ----------
         swing_cd (uint8) - number of frames the robot has to wait before executing another swing
         dolphin_path (string) - path to pipe Dolphin commands to
-    `   reset_dist (uint16) - Distance the ball must be for 'swing_cd' frames for the swing to reset
+    `   reset_dist (uint16) - Distance the ball must be for 'swing_cd'
+                              frames for the swing to reset
         swing_dist (uint16) - Distance the ball is from player to issue swing command
     """
 
@@ -44,7 +45,7 @@ class SwingLogic(Node):
         super().__init__('swing_logic')
         self.create_subscription(GameState, '/game_state', self.receive_state, 10)
         self.swing_pub = self.create_publisher(SwingType, '/swing', 10)
-        self.ball_vel = [0, 0]
+        self.ball_vel = [0.0, 0.0]
         self.prev_balls = deque()
         self.swing_flag = True
         self.missing_count = 0  # frames the ball is missing
@@ -68,7 +69,7 @@ class SwingLogic(Node):
             'reset_dist',
             value=500,
             descriptor=ParameterDescriptor(
-                description='Minimum distance ball must be after a swing to be ready to swing again'
+                description='Minimum distance ball must be after swing to be ready to swing again'
             ),
         )
         self.declare_parameter(
@@ -79,17 +80,19 @@ class SwingLogic(Node):
             ),
         )
 
-        self.swing_dist = self.get_parameter("swing_dist").value
+        self.swing_dist = self.get_parameter('swing_dist').value
 
     def press_a(self):
         """Presses the 'A' button in the Dolphin Emulator"""
         subprocess.run(
-            f'echo "PRESS A" > {self.get_parameter("dolphin_path").get_parameter_value().string_value}',
+            f'echo "PRESS A" > '
+            f'{self.get_parameter("dolphin_path").get_parameter_value().string_value}',
             shell=True,
         )
         time.sleep(0.01)
         subprocess.run(
-            f'echo "RELEASE A" > {self.get_parameter("dolphin_path").get_parameter_value().string_value}',
+            f'echo "RELEASE A" > '
+            f'{self.get_parameter("dolphin_path").get_parameter_value().string_value}',
             shell=True,
         )
 
@@ -125,13 +128,18 @@ class SwingLogic(Node):
         if ball != (0, 0):  # If the ball is detected, then store it's current location
             if len(self.prev_balls) < 5:
                 self.prev_balls.append(ball)
-            else:  # If we have previously already stored 5 frames, pop the oldest one and add a new one
+            else:  # If we have previously already stored 5 frames, pop the oldest,  add a new one
                 self.prev_balls.popleft()  # Remove the oldest frame
                 self.prev_balls.append(ball)  # add new frame
-                self.ball_vel[1] = (self.prev_balls[4][1] - self.prev_balls[3][1]) + (self.prev_balls[3][1] - self.prev_balls[2][1]) + (self.prev_balls[2][1] - self.prev_balls[1][1]) + (self.prev_balls[1][1] - self.prev_balls[0][1]) / 4
-                self.get_logger().info(f"Ball Velocity: {self.ball_vel[1]}")
+                self.ball_vel[1] = (
+                    (self.prev_balls[4][1] - self.prev_balls[3][1])
+                    + (self.prev_balls[3][1] - self.prev_balls[2][1])
+                    + (self.prev_balls[2][1] - self.prev_balls[1][1])
+                    + (self.prev_balls[1][1] - self.prev_balls[0][1])
+                ) / 4
+                self.get_logger().info(f'Ball Velocity: {self.ball_vel[1]}')
                 if self.ball_vel[1] > 50.0:
-                    self.swing_dist =400
+                    self.swing_dist = 400
                 if self.ball_vel[1] > 100.0:
                     self.swing_dist = 500
         else:
@@ -172,7 +180,7 @@ class SwingLogic(Node):
                 self.swing_dist = 300
 
             if (
-                self.swing_flag == False
+                self.swing_flag is False
                 and dist2 > self.get_parameter('reset_dist').value
             ):
                 self.swing_flag = True

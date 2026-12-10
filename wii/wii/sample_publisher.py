@@ -7,10 +7,10 @@ from rclpy.node import Node
 from wii_interfaces.msg import SwingType
 
 
-class TestPublisher(Node):
+class SamplePublisher(Node):
 
     def __init__(self):
-        super().__init__('test_publisher')
+        super().__init__('sample_publisher')
         self.publisher_ = self.create_publisher(SwingType, 'swing', 10)
         self.timer = self.create_timer(5.0, self.publish_swing)
 
@@ -27,7 +27,7 @@ class TestPublisher(Node):
 def main(args=None):
     try:
         with rclpy.init(args=args):
-            node = TestPublisher()
+            node = SamplePublisher()
             rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass

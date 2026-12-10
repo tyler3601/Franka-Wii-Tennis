@@ -17,20 +17,24 @@ from wii_interfaces.msg import GameState
 
 class YoloNode(Node):
     """
-    Use Yolo to identify scene objects
+    Use Yolo to identify scene objects.
 
     Subscribes
     ----------
-    image (sensor_msgs/msg/Image) - The input image
+    image (sensor_msgs/msg/Image) - The input image.
 
     Publishes
     ---------
-    new_image (sensor_msgs/msg/Image) - The image with the detections
+    new_image (sensor_msgs/msg/Image) - The image with the detections.
 
     Parameters
+    ----------
     model (string) - The Yolo model to use:
-                     see docs.ultralytics.org for available values. Default is yolo11n.pt
+                     see docs.ultralytics.org for available values.
+                     Default is yolo11n.pt.
+
     """
+
     def __init__(self):
         super().__init__('yolo_node')
         self.bridge = CvBridge()
@@ -72,7 +76,7 @@ class YoloNode(Node):
         # SAVE DATA TO CSV
 
     def video_callback(self):
-        """Read a frame from the video"""
+        """Read a frame from the video."""
         success, frame = self.cap.read()
         if not success:
             self.timer.cancel()
@@ -85,7 +89,7 @@ class YoloNode(Node):
         self.yolo_callback(img_msg)
 
     def yolo_callback(self, image):
-        """Identify all the objects in the scene"""
+        """Identify all the objects in the scene."""
         # Convert to OpenCV
         cv_image = self.bridge.imgmsg_to_cv2(image, desired_encoding='bgr8')
         height, width = cv_image.shape[:2]
