@@ -59,10 +59,10 @@ class SwingLogic(Node):
         # BEGIN_CITATION
         # CSV log of ball velocity, one file per run
         csv_name = 'ball_vels.csv'
-        self.csv_file = open(csv_name, 'w', newline='')
-        self.csv_writer = csv.writer(self.csv_file)
-        self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y', 'swing'])
-        self.get_logger().info(f'Logging ball velocity to {csv_name}')
+        # self.csv_file = open(csv_name, 'w', newline='')
+        # self.csv_writer = csv.writer(self.csv_file)
+        # self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y', 'swing'])
+        # self.get_logger().info(f'Logging ball velocity to {csv_name}')
         # END_CITATION
         self.declare_parameter(
             'two_player',
@@ -177,7 +177,7 @@ class SwingLogic(Node):
     def receive_state(self, game_state):
         """Read game_state frame and decides what actions to make."""
         # Press A if the game is in the replay mode and you want to skip the replays
-        if game_state.replay_detected and self.get_parameter('skip_replay'):
+        if game_state.replay_detected and self.get_parameter('skip_replay').value:
             self.get_logger().debug('Pressing A to serve')
             self.press_a()
             return
@@ -251,16 +251,16 @@ class SwingLogic(Node):
             self.swing_flag = False
             self.swing_lock_counter = 0
 
-            self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
-            self.csv_writer.writerow(
-                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], True]
-            )
-            self.csv_file.flush()
-        else:
-            self.csv_writer.writerow(
-                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], False]
-            )
-            self.csv_file.flush()
+            # self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
+            # self.csv_writer.writerow(
+            #     [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], True]
+            # )
+            # self.csv_file.flush()
+        # else:
+        #     self.csv_writer.writerow(
+        #         [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], False]
+        #     )
+        #     self.csv_file.flush()
 
         # reset swing if ball is far enough away and moving up on the screen
         if (
@@ -277,10 +277,8 @@ def main(args=None):
     try:
         with rclpy.init(args=args):
             node = SwingLogic()
-            try:
-                rclpy.spin(node)
-            finally:
-                node.csv_file.close()
+            rclpy.spin(node)
+                # node.csv_file.close()
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
 
