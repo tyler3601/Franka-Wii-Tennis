@@ -10,7 +10,6 @@ from rclpy.action import ActionClient
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
-from sensor_msgs.msg._joint_state import JointState
 from std_msgs.msg import Header
 
 from .robot_state import RobotState
@@ -75,7 +74,8 @@ class MotionPlanner:
         ]
 
     async def plan_start_to_end(
-        self, goal_joint_config, start_joint_config=None, execute=True, group='fer_arm', scaling_factor=0.8
+        self, goal_joint_config, start_joint_config=None, execute=True,
+        group='fer_arm', scaling_factor=0.8
     ):
         """
         Plan a joint-space trajectory between specified joint configurations.

@@ -23,24 +23,24 @@ class State(Enum):
 
 class SwingLogic(Node):
     """
+    Use game state messages from the YOLO node for player logic (swing, serve, skip replay).
 
-        Use game state messages from the YOLO node for player logic (swing, serve, skip replay)
+    Subscribes
+    ----------
+    game_state (wii_interfaces/msg/GameState) - The game state
 
-        Subscribes
-        ----------
-        game_state (wii_interfaces/msg/GameState) - The game state
+    Publishes
+    ---------
+    swing (wii_interfaces/msg/SwingType) - The swing type
 
-        Publishes
-        ---------
-        swing (wii_interfaces/msg/SwingType) - The swing type
+    Parameters
+    ----------
+    swing_cd (uint8) - number of frames the robot has to wait before executing another swing
+    dolphin_path (string) - path to pipe Dolphin commands to
+    reset_dist (uint16) - Distance the ball must be for 'swing_cd'
+                            frames for the swing to reset
+    swing_dist (uint16) - Distance the ball is from player to issue swing command
 
-        Parameters
-        ----------
-        swing_cd (uint8) - number of frames the robot has to wait before executing another swing
-        dolphin_path (string) - path to pipe Dolphin commands to
-    `   reset_dist (uint16) - Distance the ball must be for 'swing_cd'
-                              frames for the swing to reset
-        swing_dist (uint16) - Distance the ball is from player to issue swing command
     """
 
     def __init__(self) -> None:
@@ -133,7 +133,7 @@ class SwingLogic(Node):
 
 
     def press_a(self):
-        """Presses the 'A' button in the Dolphin Emulator"""
+        """Presses the 'A' button in the Dolphin Emulator."""
         subprocess.run(
             f'echo "PRESS A" > {self.get_parameter("dolphin_path").value}',
             shell=True,
