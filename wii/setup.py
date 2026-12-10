@@ -31,6 +31,7 @@ setup(
     entry_points={
         'console_scripts': [
             'image_detection = wii.image_detection:main',
+            'sample_publisher = wii.sample_publisher:main',
             'screen_projector = wii.screen_projector:main',
             'swing_controller = wii.swing_controller:main',
             'test_publisher = wii.test_publisher:main',
