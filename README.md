@@ -28,5 +28,7 @@ See installation instructions here: https://wiki.dolphin-emu.org/index.php?title
 - The pipe system should now be properly configured!
 
 ### Check Frame Rate
+Run `ros2 topic hz /game_state` to see the publishing rate of game state frames.
 
 ### Start the Game!
+
