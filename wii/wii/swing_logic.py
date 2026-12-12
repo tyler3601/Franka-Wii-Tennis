@@ -58,14 +58,12 @@ class SwingLogic(Node):
         self.swing_lock_counter = 0
         self.ball_counter = 0  # frames the ball is missing
         self.state = State.SERVE
-        # BEGIN_CITATION
         # CSV log of ball velocity, one file per run
         csv_name = 'ball_vels.csv'
         self.csv_file = open(csv_name, 'w', newline='')
         # self.csv_writer = csv.writer(self.csv_file)
         # self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y', 'swing'])
         self.get_logger().info(f'Logging ball velocity to {csv_name}')
-        # END_CITATION
         self.declare_parameter(
             'two_player',
             value=False,
