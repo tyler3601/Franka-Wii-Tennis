@@ -1,13 +1,25 @@
-[1] Claude Opus 5.5 Medium, Anthropic, Used on 11/04/2026.
-- Asked to explain how to organize the MotionPlanningInterface, node, and class structure with integration.
-- Asked whether to have MotionPlanningInterface be a node and pass references to classes and how to integrate
-with UserNode
-- Claude told me to have MotionPlanningInterface be a class that imports the other classes and pass in a UserNode
-- I Asked to Claude explain design choices and reasonings for this structure
+[1] Ultralytics, /Working with Results/,
+     https://docs.ultralytics.com/modes/predict#working-with-results
+     Accessed: 11/21/2026.
+     Used to understand YOLO Results objects and bounding box extraction.
 
+[2] Ultralytics, /Boxes Class Reference/,
+     https://docs.ultralytics.com/reference/engine/results#ultralytics.engine.results.Boxes
+     Accessed: 11/22/2026.
+     Used to understand YOLO bounding box attributes, including cls, conf, xyxy, and xywh.
 
-[2] ChatGPT GPT-6, OpenAI, Used on 11/09/2026.
-- Asked ChatGPT to help write Python docstrings for the PlanningScene class
-- Asked ChatGPT to help convert ros2 example action code to async version
-- Asked ChatGPT to write all of the docstrings for motion_planning.py, robot_state.py, and pick_node.py
-- Asked ChatGPT to write test_integration.py (going to rewrite it by hand)
+[3] rcland12, "A list of all 80 YOLO classes and its index in JSON format," GitHub Gist, July 14, 2023.
+https://gist.github.com/rcland12/dc48e1963268ff98c8b2c4543e7a9be8
+
+[4] OpenAI, GPT-6, ChatGPT conversation, November 22, 2026.
+Assistance with converting Ultralytics YOLO bounding-box tensors to Python
+coordinates using box.xyxy[0].tolist().
+
+[5] OpenCV, "Hough Line Transform," OpenCV 3.4.20 Documentation.
+https://docs.opencv.org/3.4.20/d3/de6/tutorial_js_houghlines.html
+
+[6] OpenCV, "Thresholding Operations using inRange," OpenCV Documentation.
+https://docs.opencv.org/4.x/da/d97/tutorial_threshold_inRange.html
+
+[7] GeeksForGeeks, "Find and Draw Contours using OpenCV - Python"
+https://www.geeksforgeeks.org/python/find-and-draw-contours-using-opencv-python/

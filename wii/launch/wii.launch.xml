@@ -1,5 +1,6 @@
 <launch>
   <arg name="2_player" default="false" />
+  <arg name="dolphin_path" default="~/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu/Pipes/pipe1" />
 
   <include file="$(find-pkg-share wii)/launch/camera.launch.xml">
     <arg name="two_player" value="$(var 2_player)" />

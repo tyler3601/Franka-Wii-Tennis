@@ -69,7 +69,7 @@ class YoloNode(Node):
         if self.template_win is None:
             raise RuntimeError('Could not load win template')
 
-        # SAVE DATA TO CSV
+        # SAVE DATA TO CSV (UNCOMMMENT THE CSV CODE IF YOU NEED TO RECORD POSITION DATA)
         # headers = ['PlayerX', 'PlayerY', 'BallX', 'BallY', 'Replay_Bool', 'Win_Bool']
         # with open('coordinates.csv', mode='w', newline='', encoding='utf-8') as file:
         #     row_to_write = ', '.join([str(x) for x in headers])
@@ -174,10 +174,8 @@ class YoloNode(Node):
         if not self.get_parameter('two_player').value:
             if max_val_replay >= threshold:
                 game_state_msg.replay_detected = True
-                replay_bool = 'True'
             else:
                 game_state_msg.replay_detected = False
-                replay_bool = 'False'
 
             if max_val_win >= win_threshold:
                 game_state_msg.game_over = True
@@ -188,10 +186,8 @@ class YoloNode(Node):
         else:
             if max_val_replay_two_player >= threshold:
                 game_state_msg.replay_detected = True
-                replay_bool = 'True'
             else:
                 game_state_msg.replay_detected = False
-                replay_bool = 'False'
 
             if max_val_win >= win_threshold:
                 game_state_msg.game_over = True
@@ -216,9 +212,6 @@ class YoloNode(Node):
         ball_box = None
         closest_player_y2 = -1
 
-        player_coords = (None, None)
-        ball_coords = (None, None)
-
         for box in results[0].boxes:
             self.object = int(box.cls[0])
             # print(self.object)
@@ -238,7 +231,6 @@ class YoloNode(Node):
                     game_state_msg.back_player_x = cx_player
                     game_state_msg.back_player_y = cy_player
                     player_box = (int(x1), int(y1), int(x2), int(y2))
-                    player_coords = (cx_player, cy_player)
 
             # Sports Ball
             elif self.object == 32:
@@ -249,7 +241,6 @@ class YoloNode(Node):
                 game_state_msg.ball_y = cy_ball
                 game_state_msg.ball_detected = True
                 ball_box = (int(x1), int(y1), int(x2), int(y2))
-                ball_coords = (cx_ball, cy_ball)
 
         # DRAW REPLAY TEMPLATE MATCH
         # frame = cv_image.copy()
@@ -280,7 +271,7 @@ class YoloNode(Node):
             cv2.rectangle(cv_image, (x_w, y_w), (x_w + w_w, y_w + h_w), (255, 0, 255), 3)
 
         # SAVE DATA to CSV
-        # row = [*player_coords, *ball_coords, replay_bool]  # TODO: change True back
+        # row = [*player_coords, *ball_coords, replay_bool]
         # with open('coordinates.csv', mode='a', newline='', encoding='utf-8') as file:
         #     row_to_write = ', '.join([str(x) for x in row])
         #     file.write(row_to_write + '\n')

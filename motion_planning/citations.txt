@@ -1,0 +1,13 @@
+[1] Claude Opus 5.5 Medium, Anthropic, Used on 11/04/2026.
+- Asked to explain how to organize the MotionPlanningInterface, node, and class structure with integration.
+- Asked whether to have MotionPlanningInterface be a node and pass references to classes and how to integrate
+with UserNode
+- Claude told me to have MotionPlanningInterface be a class that imports the other classes and pass in a UserNode
+- I Asked to Claude explain design choices and reasonings for this structure
+
+
+[2] ChatGPT GPT-6, OpenAI, Used on 11/09/2026.
+- Asked ChatGPT to help write Python docstrings for the PlanningScene class
+- Asked ChatGPT to help convert ros2 example action code to async version
+- Asked ChatGPT to write all of the docstrings for motion_planning.py, robot_state.py, and pick_node.py
+- Asked ChatGPT to write test_integration.py (going to rewrite it by hand)

@@ -1,6 +1,4 @@
 from collections import deque
-import csv
-from datetime import datetime
 from enum import auto
 from enum import Enum
 import math
@@ -193,14 +191,11 @@ class SwingLogic(Node):
         back_player = (game_state.back_player_x, game_state.back_player_y)
         if back_player == (0, 0):
             return
-        # front_player = (game_state.front_player_x, game_state.front_player_y)
-        # # distance from ball to front player
-        # dist1 = math.dist(ball, back_player)
 
         # Euclidean distance from ball to back player in screen pixels
         dist2 = math.dist(ball, back_player)
 
-        # threshold = self.lerp(
+        # threshold = self.lerp( # EXPERIMENTAL FEATURE
         #     self.get_parameter('min_threshold').value,
         #     self.get_parameter('max_threshold').value,
         #     self.ball_vel[1] / self.get_parameter('max_velocity').value,
@@ -236,18 +231,6 @@ class SwingLogic(Node):
                     self.swing_pub.publish(swing)
             self.swing_flag = False
             self.swing_lock_counter = 0
-
-            # self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
-            # self.csv_writer.writerow(
-            #     [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], True]
-            # )
-            # self.csv_file.flush()
-        else:
-            # self.csv_writer.writerow(
-            #     [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], False]
-            # )
-            # self.csv_file.flush()
-            pass
 
         # reset swing if ball is far enough away and moving up on the screen
         if (
