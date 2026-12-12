@@ -74,8 +74,12 @@ class MotionPlanner:
         ]
 
     async def plan_start_to_end(
-        self, goal_joint_config, start_joint_config=None, execute=True,
-        group='fer_arm', scaling_factor=0.8
+        self,
+        goal_joint_config,
+        start_joint_config=None,
+        execute=True,
+        group='fer_arm',
+        scaling_factor=0.8,
     ):
         """
         Plan a joint-space trajectory between specified joint configurations.

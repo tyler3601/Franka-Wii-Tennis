@@ -1,7 +1,8 @@
 from collections import deque
 import csv
 from datetime import datetime
-from enum import auto, Enum
+from enum import auto
+from enum import Enum
 import math
 import subprocess
 import sys
@@ -10,9 +11,10 @@ import time
 import numpy as np
 import rclpy
 from rclpy.executors import ExternalShutdownException
-from rclpy.node import Node, ParameterDescriptor
-
-from wii_interfaces.msg import GameState, SwingType
+from rclpy.node import Node
+from rclpy.node import ParameterDescriptor
+from wii_interfaces.msg import GameState
+from wii_interfaces.msg import SwingType
 
 
 class State(Enum):
@@ -60,16 +62,14 @@ class SwingLogic(Node):
         # CSV log of ball velocity, one file per run
         csv_name = 'ball_vels.csv'
         self.csv_file = open(csv_name, 'w', newline='')
-        self.csv_writer = csv.writer(self.csv_file)
-        self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y', 'swing'])
+        # self.csv_writer = csv.writer(self.csv_file)
+        # self.csv_writer.writerow(['timestamp', 'vel_x', 'vel_y', 'swing'])
         self.get_logger().info(f'Logging ball velocity to {csv_name}')
         # END_CITATION
         self.declare_parameter(
             'two_player',
             value=False,
-            descriptor=ParameterDescriptor(
-                description='if the game is two player'
-            ),
+            descriptor=ParameterDescriptor(description='if the game is two player'),
         )
         self.declare_parameter(
             'swing_cd',
@@ -81,9 +81,7 @@ class SwingLogic(Node):
         self.declare_parameter(
             'dolphin_path',
             value='~/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu/Pipes/pipe1',
-            descriptor=ParameterDescriptor(
-                description='path to pipe Dolphin commands to'
-            ),
+            descriptor=ParameterDescriptor(description='path to pipe Dolphin commands to'),
         )
         self.declare_parameter(
             'reset_dist',
@@ -94,7 +92,7 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'reset_dist_2_player',
-            value=475,
+            value=500,
             descriptor=ParameterDescriptor(
                 description='Minimum distance ball must be after swing to be ready to swing again'
             ),
@@ -102,16 +100,12 @@ class SwingLogic(Node):
         self.declare_parameter(
             'swing_dist',
             value=500,
-            descriptor=ParameterDescriptor(
-                description='Ball distance threshold to swing'
-            ),
+            descriptor=ParameterDescriptor(description='Ball distance threshold to swing'),
         )
         self.declare_parameter(
             'swing_dist_2_player',
-            value=400,
-            descriptor=ParameterDescriptor(
-                description='Ball distance threshold to swing'
-            ),
+            value=300,
+            descriptor=ParameterDescriptor(description='Ball distance threshold to swing'),
         )
         self.declare_parameter(
             'min_threshold',
@@ -132,24 +126,18 @@ class SwingLogic(Node):
         )
         self.declare_parameter(
             'skip_replay',
-            value=True,
-            descriptor=ParameterDescriptor(
-                description='Whether to the replay after a point'
-            )
+            value=False,
+            descriptor=ParameterDescriptor(description='Whether to the replay after a point'),
         )
         self.declare_parameter(
             'swing_lock_frames',
-            value=5,
-            descriptor=ParameterDescriptor(
-                description='Minimum frames to wait between swings'
-            )
+            value=4,
+            descriptor=ParameterDescriptor(description='Minimum frames to wait between swings'),
         )
         self.declare_parameter(
             'bounce_dist',
             value=400,
-            descriptor=ParameterDescriptor(
-                description='Distance to detect a bounce'
-            )
+            descriptor=ParameterDescriptor(description='Distance to detect a bounce'),
         )
         if self.get_parameter('two_player').value:
             self.swing_dist = self.get_parameter('swing_dist_2_player').value
@@ -251,23 +239,24 @@ class SwingLogic(Node):
             self.swing_flag = False
             self.swing_lock_counter = 0
 
-            self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
-            self.csv_writer.writerow(
-                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], True]
-            )
-            self.csv_file.flush()
+            # self.get_logger().debug(f'Avg Ball Velocity: {self.ball_vel}')
+            # self.csv_writer.writerow(
+            #     [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], True]
+            # )
+            # self.csv_file.flush()
         else:
-            self.csv_writer.writerow(
-                [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], False]
-            )
-            self.csv_file.flush()
+            # self.csv_writer.writerow(
+            #     [datetime.now().isoformat(), self.ball_vel[0], self.ball_vel[1], False]
+            # )
+            # self.csv_file.flush()
+            pass
 
         # reset swing if ball is far enough away and moving up on the screen
         if (
             self.swing_flag is False
             and dist2 > self.get_parameter('reset_dist').value
             and self.ball_vel[1] < 0
-            and self.swing_lock_counter > self.get_parameter('swing_lock_frames').value
+            and self.swing_lock_counter >= self.get_parameter('swing_lock_frames').value
         ):
             self.swing_flag = True
         self.swing_lock_counter += 1

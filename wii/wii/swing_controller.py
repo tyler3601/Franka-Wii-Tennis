@@ -5,12 +5,10 @@ import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from sensor_msgs.msg import JointState
-
 from wii_interfaces.msg import SwingType
 
 
 class SwingController(Node):
-
     def __init__(self):
         super().__init__('swing_controller')
         self.mpi = MotionPlanningInterface(self)
@@ -23,10 +21,24 @@ class SwingController(Node):
         """Return the robot to the ready position."""
         self.get_logger().info('Returning to ready position')
         goal_joint_state = JointState()
-        goal_joint_state.name = ['fer_joint1', 'fer_joint2', 'fer_joint3', 'fer_joint4',
-                                 'fer_joint5', 'fer_joint6', 'fer_joint7']
-        goal_joint_state.position = [0.0, -0.7853981633974483, 0.0, -2.356194490192345,
-                                     0.0, 1.5707963267948966, 0.7853981633974483]
+        goal_joint_state.name = [
+            'fer_joint1',
+            'fer_joint2',
+            'fer_joint3',
+            'fer_joint4',
+            'fer_joint5',
+            'fer_joint6',
+            'fer_joint7',
+        ]
+        goal_joint_state.position = [
+            0.0,
+            -0.7853981633974483,
+            0.0,
+            -2.356194490192345,
+            0.0,
+            1.5707963267948966,
+            0.7853981633974483,
+        ]
         await self.mpi.motion_planning.plan_start_to_end(
             goal_joint_state, execute=True, group='fer_arm', scaling_factor=power
         )
@@ -59,14 +71,27 @@ class SwingController(Node):
             hand_text = 'Backhand'
 
         self.get_logger().info(
-            f'Executing {hand_text} swing with '
-            f'{direction_text} direction and power {power}'
+            f'Executing {hand_text} swing with {direction_text} direction and power {power}'
         )
         goal_joint_state = JointState()
-        goal_joint_state.name = ['fer_joint1', 'fer_joint2', 'fer_joint3', 'fer_joint4',
-                                 'fer_joint5', 'fer_joint6', 'fer_joint7']
-        goal_joint_state.position = [joint1, -0.7853981633974483, 0.0,
-                                     joint4, joint5, 1.5707963267948966, joint7]
+        goal_joint_state.name = [
+            'fer_joint1',
+            'fer_joint2',
+            'fer_joint3',
+            'fer_joint4',
+            'fer_joint5',
+            'fer_joint6',
+            'fer_joint7',
+        ]
+        goal_joint_state.position = [
+            joint1,
+            -0.7853981633974483,
+            0.0,
+            joint4,
+            joint5,
+            1.5707963267948966,
+            joint7,
+        ]
         await self.mpi.motion_planning.plan_start_to_end(
             goal_joint_state, execute=True, group='fer_arm'
         )

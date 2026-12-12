@@ -3,16 +3,15 @@ import sys
 import cv2
 from cv_bridge import CvBridge
 import numpy as np
-
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
-from sensor_msgs.msg import CompressedImage, Image
+from sensor_msgs.msg import CompressedImage
+from sensor_msgs.msg import Image
 from ultralytics import YOLO
 
 
 class ScreenProjector(Node):
-
     def __init__(self):
         super().__init__('screen_projector')
         self.bridge = CvBridge()
@@ -20,9 +19,9 @@ class ScreenProjector(Node):
         self.create_subscription(Image, '/image_raw', self.receive_image, 10)
         self.pub = self.create_publisher(Image, '/image', 10)
         self.compressed_pub = self.create_publisher(CompressedImage, '/image/compressed', 10)
-        self.bounding_pub = self.create_publisher(CompressedImage,
-                                                  '/bounding_boxes/compressed',
-                                                  10)
+        self.bounding_pub = self.create_publisher(
+            CompressedImage, '/bounding_boxes/compressed', 10
+        )
         self.debug_pub = self.create_publisher(Image, '/debug', 10)
         self.model = YOLO('yolo11m.pt')
         self.saved_contours = None

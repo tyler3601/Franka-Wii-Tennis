@@ -8,7 +8,6 @@ from wii_interfaces.msg import SwingType
 
 
 class SamplePublisher(Node):
-
     def __init__(self):
         super().__init__('sample_publisher')
         self.publisher_ = self.create_publisher(SwingType, 'swing', 10)
