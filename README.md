@@ -42,3 +42,9 @@ Run `ros2 topic hz /game_state` to see the publishing rate of game state frames.
 
 ### Start the Game!
 That completes the setup!
+
+## Nodes and System Architecture
+- ScreenProjector node: projects the 3D screen capture to a 2D image, published on the /image topic
+- ImageDetection node: determines the position of the ball, back player, and detects if a replay of the previous play is currently being displayed (this also means that it can detect when it's time to serve). This information is published on the /game_state topic using the GameState message type
+- SwingLogic node: determines when to swing and what type of swing to make based on the information being published to /game_state. These swings are published on the /swing topic using the SwingType message definition
+- SwingController node: based on the swing type, send the Franka a plan to execute using our MoveIt interface
