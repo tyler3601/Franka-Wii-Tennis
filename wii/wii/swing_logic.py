@@ -1,7 +1,8 @@
 from collections import deque
 import csv
 from datetime import datetime
-from enum import auto, Enum
+from enum import auto
+from enum import Enum
 import math
 import subprocess
 import sys
@@ -10,9 +11,10 @@ import time
 import numpy as np
 import rclpy
 from rclpy.executors import ExternalShutdownException
-from rclpy.node import Node, ParameterDescriptor
-
-from wii_interfaces.msg import GameState, SwingType
+from rclpy.node import Node
+from rclpy.node import ParameterDescriptor
+from wii_interfaces.msg import GameState
+from wii_interfaces.msg import SwingType
 
 
 class State(Enum):
@@ -67,9 +69,7 @@ class SwingLogic(Node):
         self.declare_parameter(
             'two_player',
             value=False,
-            descriptor=ParameterDescriptor(
-                description='if the game is two player'
-            ),
+            descriptor=ParameterDescriptor(description='if the game is two player'),
         )
         self.declare_parameter(
             'swing_cd',
@@ -81,9 +81,7 @@ class SwingLogic(Node):
         self.declare_parameter(
             'dolphin_path',
             value='~/.var/app/org.DolphinEmu.dolphin-emu/data/dolphin-emu/Pipes/pipe1',
-            descriptor=ParameterDescriptor(
-                description='path to pipe Dolphin commands to'
-            ),
+            descriptor=ParameterDescriptor(description='path to pipe Dolphin commands to'),
         )
         self.declare_parameter(
             'reset_dist',
@@ -102,16 +100,12 @@ class SwingLogic(Node):
         self.declare_parameter(
             'swing_dist',
             value=500,
-            descriptor=ParameterDescriptor(
-                description='Ball distance threshold to swing'
-            ),
+            descriptor=ParameterDescriptor(description='Ball distance threshold to swing'),
         )
         self.declare_parameter(
             'swing_dist_2_player',
             value=400,
-            descriptor=ParameterDescriptor(
-                description='Ball distance threshold to swing'
-            ),
+            descriptor=ParameterDescriptor(description='Ball distance threshold to swing'),
         )
         self.declare_parameter(
             'min_threshold',
@@ -133,23 +127,17 @@ class SwingLogic(Node):
         self.declare_parameter(
             'skip_replay',
             value=True,
-            descriptor=ParameterDescriptor(
-                description='Whether to the replay after a point'
-            )
+            descriptor=ParameterDescriptor(description='Whether to the replay after a point'),
         )
         self.declare_parameter(
             'swing_lock_frames',
             value=5,
-            descriptor=ParameterDescriptor(
-                description='Minimum frames to wait between swings'
-            )
+            descriptor=ParameterDescriptor(description='Minimum frames to wait between swings'),
         )
         self.declare_parameter(
             'bounce_dist',
             value=400,
-            descriptor=ParameterDescriptor(
-                description='Distance to detect a bounce'
-            )
+            descriptor=ParameterDescriptor(description='Distance to detect a bounce'),
         )
         if self.get_parameter('two_player').value:
             self.swing_dist = self.get_parameter('swing_dist_2_player').value

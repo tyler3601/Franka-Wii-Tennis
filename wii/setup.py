@@ -1,4 +1,5 @@
-from setuptools import find_packages, setup
+from setuptools import find_packages
+from setuptools import setup
 
 package_name = 'wii'
 
@@ -7,14 +8,20 @@ setup(
     version='0.0.0',
     packages=find_packages(exclude=['test']),
     data_files=[
-        ('share/ament_index/resource_index/packages',
-            ['resource/' + package_name]),
+        ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        ('share/' + package_name + '/launch', ['launch/camera.launch.xml',
-                                               'launch/swing_controller.launch.xml',
-                                               'launch/wii.launch.xml']),
-        ('share/' + package_name + '/resources', ['resources/replay_template.png',
-                                                  'resources/win_template.png']),
+        (
+            'share/' + package_name + '/launch',
+            [
+                'launch/camera.launch.xml',
+                'launch/swing_controller.launch.xml',
+                'launch/wii.launch.xml',
+            ],
+        ),
+        (
+            'share/' + package_name + '/resources',
+            ['resources/replay_template.png', 'resources/win_template.png'],
+        ),
     ],
     package_data={'': ['py.typed']},
     install_requires=['setuptools'],
@@ -36,7 +43,6 @@ setup(
             'swing_controller = wii.swing_controller:main',
             'test_publisher = wii.test_publisher:main',
             'swing_logic = wii.swing_logic:main',
-
         ],
     },
 )
